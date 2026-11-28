@@ -167,6 +167,12 @@ const repository = repositoryURL;
           ><button
             type="button"
             role="tab"
+            id="tab-linux-pacman"
+            aria-controls="linux-pacman"
+            data-method="pacman">Arch</button
+          ><button
+            type="button"
+            role="tab"
             id="tab-linux-appimage"
             aria-controls="linux-appimage"
             data-method="appimage">AppImage</button
@@ -216,6 +222,18 @@ const repository = repositoryURL;
           <div data-slot="rpm-command"></div>
           <p class="method__foot" data-slot="rpm-foot"></p>
           <div class="method__verify" data-slot="rpm-verify"></div>
+        </section>
+
+        <section
+          class="panel method"
+          role="tabpanel"
+          id="linux-pacman"
+          aria-labelledby="tab-linux-pacman"
+          hidden
+        >
+          <div class="method__steps" data-slot="pacman-command"></div>
+          <p class="method__foot" data-slot="pacman-foot"></p>
+          <div class="method__verify" data-slot="pacman-verify"></div>
         </section>
 
         <section
@@ -778,6 +796,12 @@ const repository = repositoryURL;
     overflow-wrap: anywhere;
   }
 
+  /* Steps that each have a box of their own. */
+  .method__steps {
+    display: grid;
+    gap: 12px;
+  }
+
   .downloads :global(.command pre:focus-visible) {
     outline-offset: -2px;
   }
@@ -1085,7 +1109,8 @@ const repository = repositoryURL;
   }
 
   .downloads :global(.verify__note code),
-  .downloads :global(.verify__outcome code) {
+  .downloads :global(.verify__outcome code),
+  .downloads :global(.command__bar code) {
     padding: 0;
     border: 0;
     background: none;

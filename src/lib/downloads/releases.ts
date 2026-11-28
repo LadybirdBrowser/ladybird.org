@@ -2,6 +2,8 @@ import {
   appleTeamID,
   aptKeyURL,
   attestationKeyURL,
+  pacmanConfiguration,
+  pacmanKeyURL,
   rpmKeyURL,
   repository,
   signingKeys,
@@ -32,6 +34,9 @@ export interface RepositorySystem {
   architectures: string[];
 }
 
+/** Arch Linux and Arch Linux ARM have no VERSION_ID: they roll. */
+export type PacmanSystem = Omit<RepositorySystem, "version_id">;
+
 /** Ubuntu has a suite with a sources file of its own for every version. */
 export interface AptSystem extends RepositorySystem {
   suite: string;
@@ -60,6 +65,14 @@ export interface RpmRepository {
   systems: RepositorySystem[];
 }
 
+export interface PacmanRepository {
+  key: string;
+  /** The section of the repository, for /etc/pacman.conf. */
+  configuration: string;
+  package: string;
+  systems: PacmanSystem[];
+}
+
 export interface FlatpakRepository {
   flatpakref: string;
   flatpakrepo: string;
@@ -74,6 +87,7 @@ export interface Release {
   repositories: {
     apt?: AptRepository;
     rpm?: RpmRepository;
+    pacman?: PacmanRepository;
     flatpak?: FlatpakRepository;
   };
 }
@@ -215,6 +229,23 @@ function parseRpm(value: unknown): RpmRepository {
   };
 }
 
+function parsePacman(value: unknown): PacmanRepository {
+  const pacman = record(value);
+  return {
+    key: url(pacman["key"]),
+    configuration: url(pacman["configuration"]),
+    package: token(pacman["package"]),
+    systems: list(pacman["systems"]).map((value) => {
+      const system = record(value);
+      return {
+        system: string(system["system"]),
+        id: token(system["id"]),
+        architectures: strings(system["architectures"]),
+      };
+    }),
+  };
+}
+
 function parseFlatpak(value: unknown): FlatpakRepository {
   const flatpak = record(value);
   return {
@@ -229,6 +260,7 @@ function parseRepositories(value: unknown): Release["repositories"] {
   return {
     apt: optional(entry["apt"], parseApt),
     rpm: optional(entry["rpm"], parseRpm),
+    pacman: optional(entry["pacman"], parsePacman),
     flatpak: optional(entry["flatpak"], parseFlatpak),
   };
 }
@@ -326,18 +358,75 @@ export function linuxArchitectures(release: Release): {
   all: string[];
   uniform: boolean;
 } {
-  const { flatpak, apt, rpm } = release.repositories;
+  const { flatpak, apt, rpm, pacman } = release.repositories;
   const images = appImages(release).map((file) => file.architecture ?? "");
   const sets = [
     flatpak?.architectures,
     images.length ? images : undefined,
     ...(apt?.systems.map((system) => system.architectures) ?? []),
     ...(rpm?.systems.map((system) => system.architectures) ?? []),
+    ...(pacman?.systems.map((system) => system.architectures) ?? []),
   ]
     .filter((each): each is string[] => Boolean(each))
     .map((each) => architectureSet(each).join());
   const all = architectureSet(sets.flatMap((each) => each.split(",")));
   return { all, uniform: sets.every((each) => each === all.join()) };
+}
+
+type Supported = ReturnType<typeof linuxArchitectures>;
+
+/**
+ * The note on a card that supports fewer CPUs than the others, e.g. "x86-64
+ * only", or nothing. Supported CPUs are stated once, in the intro.
+ */
+export function architectureNote(
+  architectures: string[],
+  supported: Supported
+): string {
+  return !supported.uniform &&
+    architectureSet(architectures).length < supported.all.length
+    ? `${architectureList(architectures, "Linux")} only`
+    : "";
+}
+
+/**
+ * The note on a card of a repository that serves several systems, e.g.
+ * Fedora versions. If the systems support the same CPUs, the note is the
+ * card's; otherwise it names each system with fewer CPUs, e.g. "Fedora 45:
+ * x86-64 only".
+ */
+export function systemsNote(
+  systems: { system: string; architectures: string[] }[],
+  supported: Supported
+): string {
+  const sets = new Set(
+    systems.map((system) => architectureSet(system.architectures).join())
+  );
+  if (sets.size === 1)
+    return architectureNote(systems[0]!.architectures, supported);
+  return systems
+    .map((system) => [
+      system.system,
+      architectureNote(system.architectures, supported),
+    ])
+    .filter(([, note]) => note)
+    .map(([name, note]) => `${name}: ${note}`)
+    .join("; ");
+}
+
+/**
+ * The note on the Arch card. Each system is for a CPU of its own: Arch Linux
+ * for x86-64, Arch Linux ARM for ARM64. So it names only what all of them
+ * together lack.
+ */
+export function pacmanNote(
+  pacman: PacmanRepository,
+  supported: Supported
+): string {
+  return architectureNote(
+    pacman.systems.flatMap((system) => system.architectures),
+    supported
+  );
 }
 
 /** One choice of Ubuntu versions that install the same way, e.g. "26.04+". */
@@ -389,7 +478,7 @@ export function appImages(release: Release): Download[] {
 
 /**
  * The Linux downloads that no other tab shows, for the Other tab:
- * the Debian and RPM packages that the repositories install. The AppImages
+ * the Debian, RPM and pacman packages that the repositories install. The AppImages
  * have a tab of their own.
  */
 export function otherDownloads(release: Release): Download[] {
@@ -424,8 +513,8 @@ export function macMinimum(files: Download[]): string | undefined {
 }
 
 export function hasLinux(release: Release): boolean {
-  const { apt, rpm, flatpak } = release.repositories;
-  return Boolean(apt || rpm || flatpak || appImages(release).length);
+  const { apt, rpm, pacman, flatpak } = release.repositories;
+  return Boolean(apt || rpm || pacman || flatpak || appImages(release).length);
 }
 
 // Quote manifest values even after validation: these commands may be copied into a shell.
@@ -508,24 +597,43 @@ function bundleCheck(
 
 /**
  * Checks the signature of a package with the key that made it, if the key is
- * known: the signature inside an RPM, or the detached one of a Debian package.
+ * known: the signature inside an RPM, or the detached one of a Debian or
+ * pacman package.
  */
 function signatureCheck(file: Download): Check | undefined {
   if (/\.rpm$/i.test(file.name)) return rpmSignatureCheck(file);
-  if (!file.signature || !/\.deb$/i.test(file.name)) return undefined;
-  const signature = quote(savedAs(file.signature));
+  if (!file.signature) return undefined;
+  if (/\.deb$/i.test(file.name))
+    return detachedSignatureCheck(file, file.signature, "APT", aptKeyURL);
+  if (/\.pkg\.tar\.zst$/i.test(file.name))
+    return detachedSignatureCheck(file, file.signature, "pacman", pacmanKeyURL);
+  return undefined;
+}
+
+/**
+ * A detached signature, checked with the key of the repository that serves
+ * the package. Arch Linux installs curl but not wget; Ubuntu the other way
+ * around.
+ */
+function detachedSignatureCheck(
+  file: Download,
+  signatureURL: string,
+  kind: "APT" | "pacman",
+  keyURL: string
+): Check {
+  const fetch = kind === "pacman" ? "curl -fsSL" : "wget -qO-";
+  const save = kind === "pacman" ? "curl -fsSLO" : "wget -q";
   return {
     title: "OpenPGP signature",
-    note: "Signed with the key of Ladybird's APT repository.",
-    links: [{ text: "Signature", url: file.signature }, keyLink(aptKeyURL)],
+    note: `Signed with the key of Ladybird's ${kind} repository.`,
+    links: [{ text: "Signature", url: signatureURL }, keyLink(keyURL)],
     command: [
-      `wget -qO- ${quote(aptKeyURL)} | gpg --import`,
-      `wget -q ${quote(file.signature)}`,
-      `gpg --verify ${signature} ${quote(file.name)}`,
+      `${fetch} ${quote(keyURL)} | gpg --import`,
+      `${save} ${quote(signatureURL)}`,
+      `gpg --verify ${quote(savedAs(signatureURL))} ${quote(file.name)}`,
     ].join("\n"),
-    outcome:
-      'Should print `Good signature from "Ladybird APT repository"`, with the key fingerprint:',
-    expected: signingKeys.apt,
+    outcome: `Should print \`Good signature from "Ladybird ${kind} repository"\`, with the key fingerprint:`,
+    expected: kind === "pacman" ? signingKeys.pacman : signingKeys.apt,
   };
 }
 
@@ -632,6 +740,17 @@ export function rpmKeyCheck(rpm: RpmRepository): Check {
   };
 }
 
+export function pacmanKeyCheck(pacman: PacmanRepository): Check {
+  return {
+    title: "Signing key",
+    links: [keyLink(pacman.key)],
+    note: "pacman verifies the repository and every package with this key.",
+    command: `curl -fsSL ${quote(pacman.key)} | gpg --show-keys`,
+    outcome: "Expected fingerprint:",
+    expected: signingKeys.pacman,
+  };
+}
+
 export function flatpakCommand(flatpak: FlatpakRepository): string {
   return `flatpak install --user ${quote(flatpak.flatpakref)}`;
 }
@@ -653,6 +772,30 @@ export function rpmCommands(rpm: RpmRepository): string {
     `sudo dnf config-manager addrepo --from-repofile=${quote(rpm.repository)}`,
     `sudo dnf install ${rpm.package}`,
   ].join("\n");
+}
+
+/** The steps that add the pacman repository and install from it, in order. */
+export interface PacmanSteps {
+  /** Commands that trust the repository's key. */
+  key: string;
+  /** The section to add to /etc/pacman.conf by hand. */
+  configuration: string;
+  /** The command that installs the package. */
+  install: string;
+}
+
+export function pacmanSteps(pacman: PacmanRepository): PacmanSteps {
+  return {
+    // pacman-key adds whatever key it is given, but signs only the one with
+    // the fingerprint that this website pins, so pacman trusts no other.
+    key: [
+      `curl -fsSL ${quote(pacman.key)} | sudo pacman-key --add -`,
+      `sudo pacman-key --lsign-key ${signingKeys.pacman}`,
+    ].join("\n"),
+    configuration: pacmanConfiguration,
+    // Arch supports upgrading the whole system only, so the install does too.
+    install: `sudo pacman -Syu ${pacman.package}`,
+  };
 }
 
 export function isMobile(userAgent: string): boolean {

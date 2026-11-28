@@ -5,6 +5,7 @@ import {
   aptCommands,
   aptKeyCheck,
   architectureLabel,
+  architectureNote,
   architectureList,
   architectureSet,
   detectArchitecture,
@@ -19,6 +20,10 @@ import {
   normalizeArchitecture,
   isMobile,
   otherDownloads,
+  pacmanNote,
+  pacmanSteps,
+  systemsNote,
+  pacmanKeyCheck,
   rpmCommands,
   rpmKeyCheck,
   sizeLabel,
@@ -127,14 +132,29 @@ function setUp(root: HTMLElement) {
     );
   }
 
+  /** Commands in a box with a Copy button. Text in backticks in the title is
+   * code, as in the checks. */
   function command(
     text: string,
     title: string,
     what: string
   ): DocumentFragment {
     const fragment = instantiate("command");
-    field(fragment, "title").textContent = title;
+    withCode(field(fragment, "title"), title);
     showCommands(field(fragment, "code"), text);
+    copyButton(field<HTMLButtonElement>(fragment, "copy"), text, what);
+    return fragment;
+  }
+
+  /** Text for a file, shown as it is: no prompts, and no wrapping. */
+  function fileText(
+    text: string,
+    title: string,
+    what: string
+  ): DocumentFragment {
+    const fragment = instantiate("command");
+    withCode(field(fragment, "title"), title);
+    field(fragment, "code").textContent = text;
     copyButton(field<HTMLButtonElement>(fragment, "copy"), text, what);
     return fragment;
   }
@@ -432,7 +452,7 @@ function setUp(root: HTMLElement) {
 
   function renderLinux(release: Release): boolean {
     if (!hasLinux(release)) return false;
-    const { flatpak, apt, rpm } = release.repositories;
+    const { flatpak, apt, rpm, pacman } = release.repositories;
     const method = (name: string) => find(`[data-method="${name}"]`);
 
     // Supported CPUs are stated once, in the intro. A card mentions them only
@@ -440,9 +460,6 @@ function setUp(root: HTMLElement) {
     const supported = linuxArchitectures(release);
     slot("linux-requirement").textContent =
       `Ladybird for Linux is available for ${architectureList(supported.all, "Linux")}.`;
-    const fewer = (architectures: string[]) =>
-      !supported.uniform &&
-      architectureSet(architectures).length < supported.all.length;
     const footer = (name: string, note: string, verify: HTMLButtonElement) => {
       slot(`${name}-foot`).replaceChildren(
         ...(note ? [document.createTextNode(note)] : []),
@@ -450,9 +467,9 @@ function setUp(root: HTMLElement) {
       );
     };
     const only = (architectures: string[]) =>
-      fewer(architectures)
-        ? `${architectureList(architectures, "Linux")} only`
-        : "";
+      architectureNote(architectures, supported);
+    const systemNames = (systems: { system: string }[]) =>
+      new Intl.ListFormat("en").format(systems.map((system) => system.system));
 
     method("flatpak").hidden = !flatpak;
     if (flatpak) {
@@ -509,30 +526,39 @@ function setUp(root: HTMLElement) {
       slot("rpm-command").replaceChildren(
         command(
           rpmCommands(rpm),
-          new Intl.ListFormat("en").format(
-            rpm.systems.map((system) => system.system)
-          ),
+          systemNames(rpm.systems),
           "Fedora install commands"
-        )
-      );
-      // One package repository serves every Fedora version, so a version
-      // with fewer CPUs is named, e.g. "Fedora 45: x86-64 only".
-      const sets = new Set(
-        rpm.systems.map((system) =>
-          architectureSet(system.architectures).join()
         )
       );
       footer(
         "rpm",
-        sets.size === 1
-          ? only(rpm.systems[0]!.architectures)
-          : rpm.systems
-              .filter((system) => fewer(system.architectures))
-              .map(
-                (system) => `${system.system}: ${only(system.architectures)}`
-              )
-              .join("; "),
+        systemsNote(rpm.systems, supported),
         verifyKey("rpm", "Fedora packages", rpmKeyCheck(rpm))
+      );
+    }
+
+    method("pacman").hidden = !pacman?.systems.length;
+    if (pacman?.systems.length) {
+      // Three steps, so that the section of pacman.conf is text that the
+      // visitor adds by hand, not a command that writes it unseen.
+      const steps = pacmanSteps(pacman);
+      slot("pacman-command").replaceChildren(
+        command(steps.key, "1. Trust the signing key", "key commands"),
+        fileText(
+          steps.configuration,
+          "2. Add to the end of `/etc/pacman.conf`",
+          "pacman.conf section"
+        ),
+        command(
+          steps.install,
+          `3. Install on ${systemNames(pacman.systems)}`,
+          "Arch install command"
+        )
+      );
+      footer(
+        "pacman",
+        pacmanNote(pacman, supported),
+        verifyKey("pacman", "Arch packages", pacmanKeyCheck(pacman))
       );
     }
 

@@ -8,6 +8,8 @@ import {
   hasLinux,
   linuxArchitectures,
   otherDownloads,
+  pacmanNote,
+  systemsNote,
   parseManifest,
   sizeLabel,
   verification,
@@ -166,6 +168,18 @@ describe("Other downloads", () => {
     expect(check.expected).toBe(signingKeys.rpm.toLowerCase());
   });
 
+  test("A package's signature is checked with the key of its repository", () => {
+    const name = "ladybird-2026.48.0-1-x86_64.pkg.tar.zst";
+    const url = `https://pacman.ladybird.org/x86_64/${name}`;
+    const signed = (file: Download) =>
+      verification(file).find((each) => each.title === "OpenPGP signature");
+    expect(
+      signed(download({ name, url, signature: `${url}.sig` }))!.expected
+    ).toBe(signingKeys.pacman);
+    expect(signed(deb)!.expected).toBe(signingKeys.apt);
+    expect(signed(download({ name, url }))).toBeUndefined();
+  });
+
   test("A file without a signature has no such check", () => {
     expect(verification(appImage).map((each) => each.title)).toEqual([
       "SHA-256",
@@ -202,6 +216,67 @@ function entry(version: string, changes: Record<string, unknown> = {}) {
     ...changes,
   };
 }
+
+describe("Arch", () => {
+  const pacman = {
+    key: "https://pacman.ladybird.org/ladybird.asc",
+    configuration: "https://pacman.ladybird.org/ladybird.conf",
+    package: "ladybird",
+    systems: [
+      { system: "Arch Linux", id: "arch", architectures: ["x86_64"] },
+      { system: "Arch Linux ARM", id: "archarm", architectures: ["aarch64"] },
+    ],
+  };
+
+  test("The pacman repository alone makes a release available for Linux", () => {
+    const only = { ...release([]), repositories: { pacman } };
+    expect(hasLinux(only)).toBe(true);
+    expect(linuxArchitectures(only).all).toEqual(["x86_64", "arm64"]);
+  });
+
+  const both = { all: ["x86_64", "arm64"], uniform: false };
+
+  test("Arch's systems together have no CPU to note", () => {
+    expect(pacmanNote(pacman, both)).toBe("");
+  });
+
+  test("A CPU that no Arch system installs on is noted", () => {
+    const x86 = { ...pacman, systems: [pacman.systems[0]!] };
+    expect(pacmanNote(x86, both)).toBe("x86-64 only");
+  });
+});
+
+describe("Notes on CPUs", () => {
+  const both = { all: ["x86_64", "arm64"], uniform: false };
+  const fedora = (version: string, architectures: string[]) => ({
+    system: `Fedora ${version}`,
+    architectures,
+  });
+
+  test("Systems with the same CPUs share one note", () => {
+    expect(
+      systemsNote([fedora("44", ["x86_64"]), fedora("45", ["x86_64"])], both)
+    ).toBe("x86-64 only");
+    expect(
+      systemsNote(
+        [
+          fedora("44", ["x86_64", "aarch64"]),
+          fedora("45", ["aarch64", "x86_64"]),
+        ],
+        both
+      )
+    ).toBe("");
+  });
+
+  test("Only the systems with fewer CPUs are named", () => {
+    expect(
+      systemsNote(
+        [fedora("44", ["x86_64", "aarch64"]), fedora("45", ["x86_64"])],
+        both
+      )
+    ).toBe("Fedora 45: x86-64 only");
+  });
+});
 
 describe("Release manifest", () => {
   test("Releases come newest first, whatever the order in the file", () => {
@@ -307,6 +382,14 @@ describe("Release manifest", () => {
               flatpakrepo: "https://flatpak.ladybird.org/ladybird.flatpakrepo",
               architectures: ["x86_64", "aarch64"],
             },
+            pacman: {
+              configuration: "https://pacman.ladybird.org/ladybird.conf",
+              key: "https://pacman.ladybird.org/ladybird.asc",
+              package: "ladybird",
+              systems: [
+                { system: "Arch Linux", id: "arch", architectures: ["x86_64"] },
+              ],
+            },
           },
           third_party_sources: [
             {
@@ -328,6 +411,14 @@ describe("Release manifest", () => {
       architectures: ["amd64"],
     });
     expect(parsed!.repositories.rpm!.systems[0]!.system).toBe("Fedora 44");
+    expect(parsed!.repositories.pacman).toEqual({
+      configuration: "https://pacman.ladybird.org/ladybird.conf",
+      key: "https://pacman.ladybird.org/ladybird.asc",
+      package: "ladybird",
+      systems: [
+        { system: "Arch Linux", id: "arch", architectures: ["x86_64"] },
+      ],
+    });
     expect(parsed!.repositories.flatpak!.architectures).toEqual([
       "x86_64",
       "aarch64",
@@ -370,6 +461,42 @@ describe("Release manifest", () => {
     expect(() =>
       parseManifest(download({ minimum_macos_version: "14.x" }))
     ).toThrow();
+  });
+
+  test("A pacman repository that could end up in a command is refused", () => {
+    const pacman = (changes: Record<string, unknown>) =>
+      manifest([
+        entry("2026.47.7", {
+          repositories: {
+            pacman: {
+              configuration: "https://pacman.ladybird.org/ladybird.conf",
+              key: "https://pacman.ladybird.org/ladybird.asc",
+              package: "ladybird",
+              systems: [
+                { system: "Arch Linux", id: "arch", architectures: ["x86_64"] },
+              ],
+              ...changes,
+            },
+          },
+        }),
+      ]);
+    expect(() => parseManifest(pacman({}))).not.toThrow();
+    expect(() =>
+      parseManifest(pacman({ key: "http://pacman.ladybird.org/ladybird.asc" }))
+    ).toThrow();
+    expect(() =>
+      parseManifest(pacman({ package: "ladybird; rm -rf ~" }))
+    ).toThrow();
+    expect(() =>
+      parseManifest(
+        pacman({
+          systems: [
+            { system: "Arch Linux", id: "arch linux", architectures: [] },
+          ],
+        })
+      )
+    ).toThrow();
+    expect(() => parseManifest(pacman({ systems: "Arch Linux" }))).toThrow();
   });
 
   test("A malformed document is refused", () => {
@@ -419,6 +546,7 @@ describe("Signing keys", () => {
   test.each([
     ["ladybird-apt.asc", signingKeys.apt],
     ["RPM-GPG-KEY-ladybird", signingKeys.rpm],
+    ["ladybird-pacman.asc", signingKeys.pacman],
   ])("The website serves %s with the fingerprint it pins", (file, pinned) => {
     const key = readFileSync(
       new URL(`../public/keys/${file}`, import.meta.url),

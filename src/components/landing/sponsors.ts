@@ -50,6 +50,12 @@ export const currentSponsors: SponsorTier[] = [
         logo: "/assets/img/sponsors/protonvpn.svg",
         logoLight: "/assets/img/sponsors/protonvpn-light.svg",
       },
+      {
+        name: "Lovable",
+        href: "https://lovable.dev/",
+        logo: "/assets/img/sponsors/lovable.svg",
+        logoLight: "/assets/img/sponsors/lovable-light.svg",
+      },
     ],
   },
   {

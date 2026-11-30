@@ -34,7 +34,7 @@ const repository = repositoryURL;
         <span class="release-line"
           ><span class="tag">Alpha</span><span
             class="skeleton"
-            style="width: 17.7em"></span></span
+            style="width: 19em"></span></span
         >
       </div>
       <p class="tabpanel__intro">
@@ -108,6 +108,13 @@ const repository = repositoryURL;
           <span data-slot="release-version"></span>
           <span class="release-line__dot" aria-hidden="true">·</span>
           <time data-slot="release-date"></time>
+          <span
+            class="release-line__dot"
+            aria-hidden="true"
+            data-slot="release-notes-dot"
+            hidden>·</span
+          >
+          <a data-slot="release-notes" hidden>Release notes</a>
         </p>
       </div>
 
@@ -313,7 +320,7 @@ const repository = repositoryURL;
         </summary>
         <p class="file-group__intro">
           This release uses these libraries under the GNU Lesser General Public
-          License. Each archive holds the source code of a library, with our
+          License. Each archive contains the source code of a library, with our
           patches and build scripts.
         </p>
         <ul class="files" data-field="files"></ul>

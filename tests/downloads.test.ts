@@ -17,7 +17,12 @@ import {
   type Download,
   type Release,
 } from "../src/lib/downloads/releases";
-import { aptKeyURL, rpmKeyURL, signingKeys } from "../src/lib/downloads/config";
+import {
+  aptKeyURL,
+  repositoryURL,
+  rpmKeyURL,
+  signingKeys,
+} from "../src/lib/downloads/config";
 
 function ubuntu(version: string, suite: string): AptSystem {
   return {
@@ -426,6 +431,21 @@ describe("Release manifest", () => {
     expect(parsed!.thirdPartySources.map((each) => each.name)).toEqual([
       "ffmpeg-9.0.2-0123456789ab.tar",
     ]);
+  });
+
+  test("Release notes link only to the release's own page in our repository", () => {
+    const notes = (link: string, version = "2026.47.7") =>
+      parseManifest(manifest([entry(version, { release_notes: link })]))
+        .releases[0]!.releaseNotes;
+    const page = `${repositoryURL}/releases/tag/2026.47.7`;
+    expect(notes(page)).toBe(page);
+    expect(notes(page, "2026.48.0")).toBeUndefined();
+    expect(
+      notes("https://github.com/someone/ladybird/releases/tag/2026.47.7")
+    ).toBeUndefined();
+    expect(
+      parseManifest(manifest([entry("2026.47.7")])).releases[0]!.releaseNotes
+    ).toBeUndefined();
   });
 
   test("Anything that could end up in a shell command or a link is refused", () => {

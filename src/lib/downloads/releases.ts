@@ -6,6 +6,7 @@ import {
   pacmanKeyURL,
   rpmKeyURL,
   repository,
+  repositoryURL,
   signingKeys,
 } from "./config";
 
@@ -82,6 +83,7 @@ export interface FlatpakRepository {
 export interface Release {
   version: string;
   published: string;
+  releaseNotes?: string;
   downloads: Download[];
   thirdPartySources: ThirdPartySource[];
   repositories: {
@@ -265,6 +267,17 @@ function parseRepositories(value: unknown): Release["repositories"] {
   };
 }
 
+/**
+ * The release notes link, only if it is the release's page in this website's
+ * repository: the manifest's link could otherwise send visitors anywhere.
+ */
+function releaseNotes(value: unknown, version: string): string | undefined {
+  const notes = optional(value, url);
+  return notes === `${repositoryURL}/releases/tag/${version}`
+    ? notes
+    : undefined;
+}
+
 function parseRelease(value: unknown): Release {
   const entry = record(value);
   const version = string(entry["version"]);
@@ -275,6 +288,7 @@ function parseRelease(value: unknown): Release {
   return {
     version,
     published,
+    releaseNotes: releaseNotes(entry["release_notes"], version),
     downloads: list(entry["downloads"]).map(parseDownload),
     // A release that uses no library under the LGPL has none.
     thirdPartySources:
@@ -829,9 +843,11 @@ export function detectArchitecture(
   return undefined;
 }
 
+// The short form, e.g. "Nov 30, 2026", leaves room beside the platform tabs
+// for the link to the release notes.
 export function formatDate(published: string): string {
   return new Intl.DateTimeFormat("en", {
-    dateStyle: "long",
+    dateStyle: "medium",
     timeZone: "UTC",
   }).format(new Date(published));
 }

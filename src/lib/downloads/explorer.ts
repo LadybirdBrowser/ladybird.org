@@ -699,10 +699,13 @@ function setUp(root: HTMLElement) {
   function render(manifest: Manifest) {
     const [latest] = manifest.releases;
     if (!latest) throw new Error("No releases");
-    slot("release-version").textContent = `Version ${latest.version}`;
+    slot("release-version").textContent = latest.version;
     const date = slot("release-date");
     date.setAttribute("datetime", latest.published);
     date.textContent = formatDate(latest.published);
+    const notes = find<HTMLAnchorElement>('[data-slot="release-notes"]');
+    notes.hidden = slot("release-notes-dot").hidden = !latest.releaseNotes;
+    if (latest.releaseNotes) link(notes, latest.releaseNotes);
     find("#tab-macos").hidden = !renderMac(latest);
     linuxTab.hidden = !renderLinux(latest);
     renderSource(latest);

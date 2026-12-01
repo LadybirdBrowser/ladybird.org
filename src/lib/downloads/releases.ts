@@ -800,10 +800,10 @@ export interface PacmanSteps {
 
 export function pacmanSteps(pacman: PacmanRepository): PacmanSteps {
   return {
-    // pacman-key adds whatever key it is given, but signs only the one with
-    // the fingerprint that this website pins, so pacman trusts no other.
+    // pacman trusts only the key with the pinned fingerprint.
     key: [
-      `curl -fsSL ${quote(pacman.key)} | sudo pacman-key --add -`,
+      `curl -fsSLO ${quote(pacman.key)}`,
+      `sudo pacman-key --add ${quote(savedAs(pacman.key))}`,
       `sudo pacman-key --lsign-key ${signingKeys.pacman}`,
     ].join("\n"),
     configuration: pacmanConfiguration,

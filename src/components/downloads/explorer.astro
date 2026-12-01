@@ -775,14 +775,15 @@ const repository = repositoryURL;
     border-radius: 0;
   }
 
-  /* One command per line, after a prompt that isn't selected or copied.
-     Wrapped lines are indented further than the command, like a shell
-     continuation, so they don't look like a command of their own. */
   .downloads :global(.command__line) {
     display: block;
-    padding-left: 4ch;
-    text-indent: -4ch;
+    padding-left: 6ch;
+    text-indent: -6ch;
     white-space: normal;
+  }
+
+  .downloads :global(.command__line + .command__line) {
+    margin-top: 0.75em;
   }
 
   .downloads :global(.command__line::before) {
@@ -791,10 +792,7 @@ const repository = repositoryURL;
     user-select: none;
   }
 
-  /* Each argument is a box of its own, and so is each piece of a path or URL
-     between slashes. Lines break between boxes, and a box that fits on a line
-     stays whole, never split at a hyphen. Only a box longer than a line wraps
-     inside. */
+  /* Lines break between arguments and between the pieces of a path or URL. */
   .downloads :global(.command__word),
   .downloads :global(.command__piece) {
     display: inline-block;

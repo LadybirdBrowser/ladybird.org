@@ -96,12 +96,7 @@ function setUp(root: HTMLElement) {
 
   // ---- Building blocks ----
 
-  /**
-   * Shows commands one per line, each after a prompt. A long command wraps
-   * between its arguments, and a path or URL after a slash, never at a hyphen
-   * inside a name, with later lines indented past the prompt. Only the shown
-   * text changes: Copy copies the commands as they are.
-   */
+  /** Shows commands one per line, so that they wrap between arguments. */
   function showCommands(code: HTMLElement, text: string) {
     code.replaceChildren(
       ...text.split("\n").map((line) => {
@@ -111,8 +106,7 @@ function setUp(root: HTMLElement) {
           ...line.split(" ").flatMap((word, index) => {
             const span = document.createElement("span");
             span.className = "command__word";
-            // A path or URL breaks after a slash: each piece between slashes
-            // is a box of its own too.
+            // A path or URL may also break after a slash.
             const pieces = word.split(/(?<=\/)(?!\/)/);
             if (pieces.length === 1) span.textContent = word;
             else

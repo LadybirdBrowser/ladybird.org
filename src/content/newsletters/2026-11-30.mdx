@@ -1,0 +1,279 @@
+---
+title: This Month in Ladybird - November 2026
+description: Ladybird is in alpha! Also a new JavaScript frontend and style engine, layout on many threads, a tiled compositor, lower memory use, WebRTC, and passkeys.
+date: 2026-11-30
+draft: true
+---
+
+Hello friends! On November 23, Ladybird went into alpha, and you can now [download it](/download/) for macOS and Linux. :^)
+
+Since then, we've heard from hundreds of people around the world, and almost everything they've said has been kind. Your excitement is contagious, and it has all of us eager to keep improving Ladybird!
+
+### Welcoming new sponsors
+
+Ladybird is entirely funded by the generous support of companies and individuals who believe in the open web. This month, we're excited to welcome the following new sponsors:
+
+- [Lovable](https://lovable.dev/) as a Gold sponsor
+- [Polar](https://polar.sh/) as a Silver sponsor
+
+You can see everyone currently supporting the project on our [sponsors page](/#sponsors), and we're grateful to all of them. If you're interested in sponsoring, please [contact us](mailto:contact@ladybird.org).
+
+### The first week of the alpha
+
+About 10,000 people now use Ladybird every day. In the first eight days, they sent us 3,762 reports through the browser's Feedback button: 2,315 broken sites and 1,447 crashes. The busiest day was November 24, with 1,169. Since then it has been between 200 and 270 a day. Thank you! This is what the alpha is for.
+
+<img
+  class="only-light"
+  src="/assets/img/newsletter-nov-2026-reports-light.webp"
+  style="max-width: 100%; margin-bottom: 1em;"
+  alt="Stacked bar chart of reports sent from the browser on each of the first eight days of the alpha, split into broken site reports and crash reports. November 23: 625. November 24: 1,169. Then 502, 411, 347, 247, 266 and 195."
+/>
+<img
+  class="only-dark"
+  src="/assets/img/newsletter-nov-2026-reports-dark.webp"
+  style="max-width: 100%; margin-bottom: 1em;"
+  alt="Stacked bar chart of reports sent from the browser on each of the first eight days of the alpha, split into broken site reports and crash reports. November 23: 625. November 24: 1,169. Then 502, 411, 347, 247, 266 and 195."
+/>
+
+The Feedback button can report a broken site, file a bug, or send a crash report. Nothing is sent until you press Send, and you can read what will be sent first ([#13970](https://github.com/LadybirdBrowser/ladybird/pull/13970), [#15511](https://github.com/LadybirdBrowser/ladybird/pull/15511)).
+
+The broken site reports cover almost 1,200 different sites. YouTube and Google were reported most, followed by Twitch, GitHub and X. The crash reports come down to about 420 different signatures. About a quarter of all reports are already resolved!
+
+Two thirds of the reports came from Linux. We knew people's Linux setups would vary a lot, and they vary even more than we thought! This is how many different ones have shown up in reports so far, with macOS for comparison:
+
+|                        | Linux | macOS |
+| ---------------------- | ----- | ----- |
+| Distributions          | 33    | 1     |
+| Desktops               | 14    | 1     |
+| Kernel versions        | 69    | 14    |
+| Graphics driver builds | 92    | -     |
+| GPU models             | 186   | -     |
+
+- **The distributions:** Ubuntu, Fedora, Arch, Debian, CachyOS, Linux Mint, Pop!\_OS, NixOS, EndeavourOS, Omarchy, Bazzite, Aurora, Zorin OS, Arch Linux ARM, Manjaro, secureblue, openSUSE Slowroll, Gentoo, Ageless, Ultramarine, AerynOS, Solus, stillOS, Slackware, Nobara, Fedora Asahi Remix, PikaOS, KDE Linux, GNOME OS, KDE neon, Alpine, SteamOS and Artix.
+- **The desktops:** KDE Plasma, GNOME, Hyprland, Cinnamon, COSMIC, Xfce, niri, i3, Sway, MATE, Budgie, Unity, labwc and Wayfire.
+- **The kernels:** 4.19.325, 6.1.0, 6.1.57, 6.1.162, 6.5.9, 6.6.84, 6.6.87.2, 6.6.147, 6.7.4, 6.8.0, 6.8.12, 6.11.0, 6.12.0, 6.12.3, 6.12.73, 6.12.74, 6.12.95, 6.12.107, 6.12.112, 6.12.113, 6.12.115, 6.12.116, 6.12.117, 6.12.118, 6.14.0, 6.17.0, 6.18.0, 6.18.33.2, 6.18.50, 6.18.52, 6.18.54, 6.18.55, 6.18.57, 6.18.58.1, 6.18.59, 6.18.60, 6.18.62, 6.18.63, 6.18.64, 6.18.65, 6.18.66, 6.19.14, 7.0.0, 7.0.1, 7.0.4, 7.0.8, 7.0.12, 7.1.5, 7.1.13, 7.2.0, 7.2.2, 7.2.3, 7.2.6, 7.2.7, 7.2.8, 7.2.9, 7.2.11, 7.2.12, 7.2.13, 7.2.14, 7.2.15, 7.3.0, 7.3.1, 7.3.3, 7.3.4, 7.3.5, 7.3.6, 7.3.7 and 7.4.0.
+
+We'll spare you the 92 graphics driver builds and the 186 GPU models.
+
+Some of what we fixed that week, though not all of it is in an update yet:
+
+- **eBay** answered every request with a 403, and **Yahoo Finance** charts didn't load. We offered OpenSSL's default TLS cipher suites, which include some that no major browser offers, and some CDNs reject or rate-limit clients that offer them ([#16175](https://github.com/LadybirdBrowser/ladybird/pull/16175)).
+- **heise.de** loaded without styles on a first visit. Its server allows 10 HTTP/2 streams at once, and we assumed 100 ([#15832](https://github.com/LadybirdBrowser/ladybird/pull/15832)).
+- **Pages crashed** on Linux once the terminal Ladybird was started from was closed, the next time our Rust code logged a message ([#16277](https://github.com/LadybirdBrowser/ladybird/pull/16277)).
+- **NVIDIA's driver** tries to create device nodes even on machines without an NVIDIA GPU, and our sandbox killed the compositor for it ([#15765](https://github.com/LadybirdBrowser/ladybird/pull/15765)).
+- **The Arch Wiki** had invisible code blocks on Linux ([#16091](https://github.com/LadybirdBrowser/ladybird/pull/16091)), **4chan** jumped to the top of the page on every key press in the quick reply box ([#15810](https://github.com/LadybirdBrowser/ladybird/pull/15810)), and **tldraw** drew a dot instead of a pen stroke ([#15573](https://github.com/LadybirdBrowser/ladybird/pull/15573)).
+
+Fixes like these go out as updates. On macOS, Ladybird tells you when one is out, and installs it through [Sparkle](https://sparkle-project.org/) when you click Install ([#14748](https://github.com/LadybirdBrowser/ladybird/pull/14748), [#14935](https://github.com/LadybirdBrowser/ladybird/pull/14935)). On Linux, updates come through your package manager. When it replaces the `.deb` or `.rpm` package while Ladybird is running, Ladybird offers to restart.
+
+There have been four updates since the alpha started. Each one is built from a release branch, with fixes backported from `master` ([#14180](https://github.com/LadybirdBrowser/ladybird/pull/14180), [#14349](https://github.com/LadybirdBrowser/ladybird/pull/14349)), and comes with [release notes](https://github.com/LadybirdBrowser/ladybird/releases) that say what changed and which sites it fixes.
+
+### New browser features
+
+Some of this landed after the latest update, so it isn't in the alpha yet.
+
+On macOS 26.4 and later, Ladybird can translate pages using the system's translation, which runs on your computer. The translated text replaces the original in the page, and keeps its links and formatting ([#13817](https://github.com/LadybirdBrowser/ladybird/pull/13817), [#14089](https://github.com/LadybirdBrowser/ladybird/pull/14089)).
+
+WebAuthn landed, so sites can sign you in with passkeys. They can be kept in the macOS keychain or the Linux keyring, or on a USB security key. On macOS, you can also use a phone by scanning a QR code ([#16265](https://github.com/LadybirdBrowser/ladybird/pull/16265), [#16449](https://github.com/LadybirdBrowser/ladybird/pull/16449), [#16504](https://github.com/LadybirdBrowser/ladybird/pull/16504)).
+
+Also new:
+
+- **Notifications:** sites you allow can show system notifications ([#13511](https://github.com/LadybirdBrowser/ladybird/pull/13511)).
+- **Microphone indicator:** a tab shows when it's using your microphone. The indicator comes from the audio process, so a compromised renderer can't hide it ([#14092](https://github.com/LadybirdBrowser/ladybird/pull/14092)).
+- **Now Playing:** on macOS, media keys and Control Center can play and pause what a page is playing ([#14595](https://github.com/LadybirdBrowser/ladybird/pull/14595)).
+- **Looks:** color themes, and a layout that puts everything in the sidebar ([#14011](https://github.com/LadybirdBrowser/ladybird/pull/14011)).
+- **Find in page** dims the page around matches, finds text inside same-site iframes, and ignores accents, so "cafe" finds "café" ([#15102](https://github.com/LadybirdBrowser/ladybird/pull/15102), [#16088](https://github.com/LadybirdBrowser/ladybird/pull/16088), [#15224](https://github.com/LadybirdBrowser/ladybird/pull/15224)).
+- **Smaller additions:** making Ladybird your default browser ([#15145](https://github.com/LadybirdBrowser/ladybird/pull/15145)), force dark mode per site ([#13579](https://github.com/LadybirdBrowser/ladybird/pull/13579)), and bookmarks you can reorder and move between folders ([#14417](https://github.com/LadybirdBrowser/ladybird/pull/14417)).
+
+For developers, `ladybird --headless=terminal` shows a page in your terminal, using the Kitty graphics protocol, and you can click, scroll and type in it. This is useful over SSH ([#14186](https://github.com/LadybirdBrowser/ladybird/pull/14186)).
+
+<video
+  poster="/assets/img/newsletter-nov-2026-terminal-poster.webp"
+  controls
+  muted
+  loop
+  playsinline
+  style="max-width: 100%; margin-bottom: 1em;"
+>
+  <source src="/assets/img/newsletter-nov-2026-terminal.mp4" type="video/mp4" />
+</video>
+
+### Sites that work better
+
+- **Google:** Gmail's search box no longer stays collapsed to a button ([#15775](https://github.com/LadybirdBrowser/ladybird/pull/15775)). In Google Docs, typing a space works ([#16229](https://github.com/LadybirdBrowser/ladybird/pull/16229)) and emoji show up ([#13877](https://github.com/LadybirdBrowser/ladybird/pull/13877)).
+- **GitHub:** the pull request list shows statuses and times ([#13971](https://github.com/LadybirdBrowser/ladybird/pull/13971)), and file names in diffs aren't scrambled ([#15059](https://github.com/LadybirdBrowser/ladybird/pull/15059)).
+- **ChatGPT:** Backspace after a space no longer also deletes the last letter of the word ([#15294](https://github.com/LadybirdBrowser/ladybird/pull/15294)).
+- **WhatsApp Web** shows its QR code instead of asking for Chrome ([#14071](https://github.com/LadybirdBrowser/ladybird/pull/14071)).
+- **YouTube:** clicking the progress bar works in embedded videos ([#14906](https://github.com/LadybirdBrowser/ladybird/pull/14906)), and 60 fps video no longer freezes every so often ([#14265](https://github.com/LadybirdBrowser/ladybird/pull/14265)).
+- **Twitch:** logging in no longer fails the site's bot check ([#14566](https://github.com/LadybirdBrowser/ladybird/pull/14566)).
+- **Instagram:** stories play ([#14672](https://github.com/LadybirdBrowser/ladybird/pull/14672)).
+- **LinkedIn:** the login page no longer crashes when you move the mouse ([#14221](https://github.com/LadybirdBrowser/ladybird/pull/14221)).
+- **Nextcloud:** files and calendars show up ([#14143](https://github.com/LadybirdBrowser/ladybird/pull/14143)).
+- **Proxmox:** the web UI isn't blank ([#13735](https://github.com/LadybirdBrowser/ladybird/pull/13735)).
+- **Arabic and Persian:** some Arabic letters, like a final yeh, have their dots again ([#13846](https://github.com/LadybirdBrowser/ladybird/pull/13846)), and selecting right-to-left text highlights the right characters ([#14086](https://github.com/LadybirdBrowser/ladybird/pull/14086)).
+
+We also hid service workers for now. They can't run yet, and with the API hidden, sites that check for it fall back to code that works without it ([#15222](https://github.com/LadybirdBrowser/ladybird/pull/15222)).
+
+### Some odd bugs
+
+- **breitbart.com** grew the renderer by about a gigabyte per second. The site freezes an object and everything it can reach. Through `arguments` and `fn.caller`, it reached `window` in Ladybird, and froze things its own analytics code still needed to change ([#13695](https://github.com/LadybirdBrowser/ladybird/pull/13695)).
+- **tryfi.com** also grew the renderer by about a gigabyte per second, until it reached 16 GB. A fingerprinting script builds a longer and longer `.parent.parent.parent` chain and waits for the browser to throw an error, which Ladybird never did ([#14420](https://github.com/LadybirdBrowser/ladybird/pull/14420)).
+- **usmc-mccs.org** loads itself in a hidden iframe, which loads itself, 31 levels deep, until the URL gets too long for the server. We now stop at 10 levels ([#15280](https://github.com/LadybirdBrowser/ladybird/pull/15280)).
+- **html5accessibility.com** showed the text of its articles as ornaments on macOS. It asks for the font Hoefler Text. "Hoefler Text Ornaments" claims the same family name, and we picked that ([#15214](https://github.com/LadybirdBrowser/ladybird/pull/15214)).
+- **Viewing the source of a page's source**, a few times over, crashed the browser or hung the whole machine ([#13598](https://github.com/LadybirdBrowser/ladybird/pull/13598)).
+
+### Memory
+
+Until this month, every tab and every web worker had a process of its own, and a tab you hadn't looked at for hours kept all of its memory. Here's what changed, with four tabs as an example:
+
+<img
+  class="only-light"
+  src="/assets/img/newsletter-nov-2026-memory-light.webp"
+  style="max-width: 100%; margin-bottom: 1em;"
+  alt="Four tabs in October and November. In October: three renderer processes for two docs.example tabs and a chat.example tab, a worker process, and a renderer for a news.example tab hidden for hours, 5 processes in all. In November: one renderer for both docs.example tabs, one for chat.example with its worker as a thread, and the news.example tab discarded, 2 processes in all."
+/>
+<img
+  class="only-dark"
+  src="/assets/img/newsletter-nov-2026-memory-dark.webp"
+  style="max-width: 100%; margin-bottom: 1em;"
+  alt="Four tabs in October and November. In October: three renderer processes for two docs.example tabs and a chat.example tab, a worker process, and a renderer for a news.example tab hidden for hours, 5 processes in all. In November: one renderer for both docs.example tabs, one for chat.example with its worker as a thread, and the news.example tab discarded, 2 processes in all."
+/>
+
+Tabs of the same origin now usually share a process ([#14072](https://github.com/LadybirdBrowser/ladybird/pull/14072)). In Settings, you can turn sharing off, or widen it to the whole site, so `mail.example.com` and `docs.example.com` share one too. More sharing uses less memory, but a crash takes down every tab in the process ([#15212](https://github.com/LadybirdBrowser/ladybird/pull/15212)). Web workers now run as threads inside the page's process ([#14032](https://github.com/LadybirdBrowser/ladybird/pull/14032)).
+
+Ladybird now discards background tabs when the system runs low on memory, or when they've been hidden for two hours. Switching back to a discarded tab reloads it. Tabs that are playing audio or holding text you typed, among others, are not discarded ([#15199](https://github.com/LadybirdBrowser/ladybird/pull/15199)).
+
+Inside each process, the garbage collector can now move most JavaScript objects, so a heap that has gone quiet is compacted and some of its empty memory is returned to the system. The savings are small so far ([#15296](https://github.com/LadybirdBrowser/ladybird/pull/15296), [#16218](https://github.com/LadybirdBrowser/ladybird/pull/16218)).
+
+A renderer that grows past 16 GiB is now terminated. The limit is lower on machines with 16 GiB of RAM or less. Before that, it's asked to drop caches and compiled code it can do without ([#15106](https://github.com/LadybirdBrowser/ladybird/pull/15106)).
+
+We also fixed single pages that used far too much memory:
+
+- **A page on krillion.to** took 13 GB of memory in the compositor, because drawing many narrow strips from one image could upload the whole image each time. Now 0.3 GB ([#15670](https://github.com/LadybirdBrowser/ladybird/pull/15670)).
+- **54 autoplay videos on one Vimeo page** took almost 9 GB as soon as the page loaded, because we decoded all of them, including the ones off screen. Loading the page now takes about 0.5 GB. Scrolling through all of them can still use several gigabytes for a while ([#15342](https://github.com/LadybirdBrowser/ladybird/pull/15342)).
+- **DartPad** grew past 6 GB and was terminated, mostly because appending to a string copied the whole string each time ([#14728](https://github.com/LadybirdBrowser/ladybird/pull/14728)). Its WebAssembly arrays also used 8 bytes for every 1-byte element. It now peaks at 2.7 GB, where Chrome peaks at about 2 GB ([#14734](https://github.com/LadybirdBrowser/ladybird/pull/14734)).
+
+### A new JavaScript frontend and style engine
+
+We replaced the lexer, parser and bytecode generator of our JavaScript engine ([#13923](https://github.com/LadybirdBrowser/ladybird/pull/13923)). Functions are now compiled the first time they're called, not when the script loads, because many functions on a page never run. With this and three follow-up changes, loading the Google Docs script bundle cold, on an otherwise empty page, went from 2.6 seconds to 0.4, and from 2.5 GB of memory to 0.3 GB.
+
+Strings already used one byte per character when they were pure ASCII. Now they do for all Latin-1 text ([#13612](https://github.com/LadybirdBrowser/ladybird/pull/13612)). YouTube's script bundle is 10.8 million characters long. One of them is an "ö" in a license comment, and that used to double the memory for the whole string.
+
+We replaced the style engine too ([#13655](https://github.com/LadybirdBrowser/ladybird/pull/13655)). The new one matches selectors, cascades and computes values on a pool of threads. Separately, a new front half for the CSS parser parses style sheets about twice as fast ([#14597](https://github.com/LadybirdBrowser/ladybird/pull/14597)).
+
+### Layout on many threads
+
+Layout now uses multiple threads!
+
+<img
+  class="only-light"
+  src="/assets/img/newsletter-nov-2026-layout-light.webp"
+  style="max-width: 100%; margin-bottom: 1em;"
+  alt="Timeline of laying out one page. In October, one layout thread lays out the header, sidebar, article, and three cards one after another. In November, the layout thread does the header and article while two helper threads do the sidebar and cards at the same time, and layout is done sooner."
+/>
+<img
+  class="only-dark"
+  src="/assets/img/newsletter-nov-2026-layout-dark.webp"
+  style="max-width: 100%; margin-bottom: 1em;"
+  alt="Timeline of laying out one page. In October, one layout thread lays out the header, sidebar, article, and three cards one after another. In November, the layout thread does the header and article while two helper threads do the sidebar and cards at the same time, and layout is done sooner."
+/>
+
+Flex and grid items, and other parts of a page that don't depend on each other, are laid out in parallel ([#13803](https://github.com/LadybirdBrowser/ladybird/pull/13803)). So is building the layout tree in the first place ([#14636](https://github.com/LadybirdBrowser/ladybird/pull/14636)).
+
+Ordinary block layout is harder, because a float placed by one box can push aside content in any box after it. So each child is laid out ahead of time on another thread as if there were no floats. When the main layout pass reaches it, it keeps that result if no float reaches the child, and lays it out again if one does ([#13862](https://github.com/LadybirdBrowser/ladybird/pull/13862)). On a 16-core machine, the first layout of a test page of a thousand paragraphs is about three times as fast. The real pages we measured gained between 1.5x and 2.3x.
+
+### Compositing with tiles and layers
+
+The compositor used to redraw everything that changed into one surface. When you scroll, everything changes, so every scroll frame repainted the whole viewport.
+
+Pages are now split into layers, like the document, a nested scroller, a sticky header, an iframe, or a video, and each layer is kept as tiles. Scrolling moves the layers and repaints nothing. A tile is painted once, shortly before it scrolls into view, and then kept, and a small change repaints only the tiles it touches ([#15285](https://github.com/LadybirdBrowser/ladybird/pull/15285), [#14747](https://github.com/LadybirdBrowser/ladybird/pull/14747)).
+
+<img
+  class="only-light"
+  src="/assets/img/newsletter-nov-2026-tiles-light.webp"
+  style="max-width: 100%; margin-bottom: 1em;"
+  alt="One frame of scrolling. In October, the whole viewport is repainted. In November, the page is a layer of tiles that has moved up under the viewport, and nothing is repainted."
+/>
+<img
+  class="only-dark"
+  src="/assets/img/newsletter-nov-2026-tiles-dark.webp"
+  style="max-width: 100%; margin-bottom: 1em;"
+  alt="One frame of scrolling. In October, the whole viewport is repainted. In November, the page is a layer of tiles that has moved up under the viewport, and nothing is repainted."
+/>
+
+On macOS, we then hand the layers the system can show to CoreAnimation, so scrolling moves layers around instead of copying pixels ([#15366](https://github.com/LadybirdBrowser/ladybird/pull/15366)). Frames also go from our compositor to the window server without passing through the UI process, so a busy UI thread no longer stalls scrolling and animation ([#14406](https://github.com/LadybirdBrowser/ladybird/pull/14406)). The Windows port, which is still experimental, does the same with DirectComposition where it can ([#14580](https://github.com/LadybirdBrowser/ladybird/pull/14580)). Linux still composites everything itself. Because the system shows videos directly now, HDR video plays in HDR on Macs that support it ([#14500](https://github.com/LadybirdBrowser/ladybird/pull/14500)).
+
+We also stopped recording the whole page for every frame. Only the area near the viewport is recorded, and only the parts that changed are sent to the compositor ([#14837](https://github.com/LadybirdBrowser/ladybird/pull/14837)). The single-page HTML spec is 2.3 million pixels tall. It now loads in 5.5 seconds instead of 8.5, and repainting one heading on it went from 7 frames per second to 47.
+
+More things keep working while JavaScript is busy: animated GIFs, pinch zoom, keyboard scrolling, and the highlight when you drag to select text ([#13845](https://github.com/LadybirdBrowser/ladybird/pull/13845), [#13704](https://github.com/LadybirdBrowser/ladybird/pull/13704), [#13773](https://github.com/LadybirdBrowser/ladybird/pull/13773)).
+
+### Benchmarks
+
+<img
+  class="only-light"
+  src="/assets/img/newsletter-nov-2026-benchmarks-light.webp"
+  style="max-width: 100%; margin-bottom: 1em;"
+  alt="Four charts of November benchmark scores on Linux: Speedometer 2 from 156 to 193, Speedometer 3 from 8.6 to 12.6, StyleBench from 115 to 167, and Octane up 1.2x."
+/>
+<img
+  class="only-dark"
+  src="/assets/img/newsletter-nov-2026-benchmarks-dark.webp"
+  style="max-width: 100%; margin-bottom: 1em;"
+  alt="Four charts of November benchmark scores on Linux: Speedometer 2 from 156 to 193, Speedometer 3 from 8.6 to 12.6, StyleBench from 115 to 167, and Octane up 1.2x."
+/>
+
+The early jump in StyleBench and Speedometer 3 is the new style engine. The rest is many smaller things.
+
+### Web Platform Tests (WPT)
+
+We ended the month at 2,204,810 [WPT](https://web-platform-tests.org) subtests, a gain of 20,088. CSS had the biggest gain, at about 9,000.
+
+<img
+  class="only-light"
+  src="/assets/img/newsletter-nov-2026-wpt-light.webp"
+  style="max-width: 100%; margin-bottom: 1em;"
+  alt="Line chart of WPT subtests passed in November. At the end of the month: Chrome 2,249,975, Ladybird 2,204,810, Firefox 2,199,091, Safari 2,181,927. Ladybird's line crosses above Firefox's on November 26."
+/>
+<img
+  class="only-dark"
+  src="/assets/img/newsletter-nov-2026-wpt-dark.webp"
+  style="max-width: 100%; margin-bottom: 1em;"
+  alt="Line chart of WPT subtests passed in November. At the end of the month: Chrome 2,249,975, Ladybird 2,204,810, Firefox 2,199,091, Safari 2,181,927. Ladybird's line crosses above Firefox's on November 26."
+/>
+
+### More of the web platform
+
+- **WebRTC:** a first implementation, with audio calls, video calls and data channels. Echo cancellation and handling of packet loss are still missing ([#13323](https://github.com/LadybirdBrowser/ladybird/pull/13323), [#15447](https://github.com/LadybirdBrowser/ladybird/pull/15447)).
+- **CSS:** gap decorations in grids ([#16020](https://github.com/LadybirdBrowser/ladybird/pull/16020), [#16115](https://github.com/LadybirdBrowser/ladybird/pull/16115)), custom highlights ([#13706](https://github.com/LadybirdBrowser/ladybird/pull/13706)), and transitions on custom properties ([#13698](https://github.com/LadybirdBrowser/ladybird/pull/13698)).
+- **Everything else:** the origin private file system ([#16505](https://github.com/LadybirdBrowser/ladybird/pull/16505)), WebAssembly memory shared with workers ([#15905](https://github.com/LadybirdBrowser/ladybird/pull/15905)), and `ImageBitmapRenderingContext`, which Flutter web apps on the CanvasKit renderer draw through ([#14046](https://github.com/LadybirdBrowser/ladybird/pull/14046)).
+
+### Security and process isolation
+
+On Linux and macOS, we split the browser process in two. The UI process has the windows, bookmarks and history. A new Hub process manages tabs, renderers and the other helper processes. Renderers talk to the Hub instead of the UI process, so the Hub should know as little as possible, and eventually have no access to your files. Neither process is sandboxed yet ([#14109](https://github.com/LadybirdBrowser/ladybird/pull/14109)).
+
+<img
+  class="only-light"
+  src="/assets/img/newsletter-nov-2026-hub-light.webp"
+  style="max-width: 100%; margin-bottom: 1em;"
+  alt="Diagram of the browser process split. In October, one browser process had the windows, bookmarks, history, tabs, downloads and settings, and talked to renderers and helper processes. In November, a UI process has the windows, bookmarks and history, and a Hub process has tabs, downloads and settings, starts the other processes, and is the one renderers talk to instead of the UI process."
+/>
+<img
+  class="only-dark"
+  src="/assets/img/newsletter-nov-2026-hub-dark.webp"
+  style="max-width: 100%; margin-bottom: 1em;"
+  alt="Diagram of the browser process split. In October, one browser process had the windows, bookmarks, history, tabs, downloads and settings, and talked to renderers and helper processes. In November, a UI process has the windows, bookmarks and history, and a Hub process has tabs, downloads and settings, starts the other processes, and is the one renderers talk to instead of the UI process."
+/>
+
+We kept fixing security issues. Some examples of what was possible before:
+
+- **Any click let a page read your clipboard.** Now it takes a paste, or data the page's own site put there ([#14090](https://github.com/LadybirdBrowser/ladybird/pull/14090)).
+- **While WebDriver was running, any web page could drive the browser** through its local endpoint ([#14916](https://github.com/LadybirdBrowser/ladybird/pull/14916)).
+- **A compromised renderer could claim another site's URL** for a navigation, and receive that site's response, fetched with your cookies ([#14938](https://github.com/LadybirdBrowser/ladybird/pull/14938)).
+- **The sites you had open were visible to every program on your computer**, on the command lines of our network processes ([#16032](https://github.com/LadybirdBrowser/ladybird/pull/16032)).
+
+We also enforce `SameSite` cookies now ([#14037](https://github.com/LadybirdBrowser/ladybird/pull/14037)), and we changed our security policy: vulnerabilities are now reported privately, and accepted reports get a CVE ([#15204](https://github.com/LadybirdBrowser/ladybird/pull/15204)).
+
+### More C++ moved to Rust
+
+Just over half of our web API interfaces are now implemented in Rust ([#16019](https://github.com/LadybirdBrowser/ladybird/pull/16019)). This month, the garbage collector's core ([#15296](https://github.com/LadybirdBrowser/ladybird/pull/15296)), DOM nodes and their tree algorithms ([#16318](https://github.com/LadybirdBrowser/ladybird/pull/16318), [#16363](https://github.com/LadybirdBrowser/ladybird/pull/16363), [#16384](https://github.com/LadybirdBrowser/ladybird/pull/16384)), the CSSOM ([#13835](https://github.com/LadybirdBrowser/ladybird/pull/13835)), and CSS animations and transitions ([#14817](https://github.com/LadybirdBrowser/ladybird/pull/14817)) moved from C++ to Rust. So did WebCrypto ([#14110](https://github.com/LadybirdBrowser/ladybird/pull/14110)), most of WebAudio ([#13997](https://github.com/LadybirdBrowser/ladybird/pull/13997)), `XMLHttpRequest` ([#14298](https://github.com/LadybirdBrowser/ladybird/pull/14298)), and the compositor's scrolling, input and frame scheduling ([#14286](https://github.com/LadybirdBrowser/ladybird/pull/14286), [#14677](https://github.com/LadybirdBrowser/ladybird/pull/14677)). We also rewrote our DNS resolver in Rust ([#15784](https://github.com/LadybirdBrowser/ladybird/pull/15784)).
+
+That's it for November. If you're trying the alpha, thank you, and please keep the reports coming. See you next month!

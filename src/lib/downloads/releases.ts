@@ -766,7 +766,7 @@ export function pacmanKeyCheck(pacman: PacmanRepository): Check {
 }
 
 export function flatpakCommand(flatpak: FlatpakRepository): string {
-  return `flatpak install --user ${quote(flatpak.flatpakref)}`;
+  return `flatpak install ${quote(flatpak.flatpakref)}`;
 }
 
 export function aptCommands(apt: AptRepository, system: AptSystem): string {

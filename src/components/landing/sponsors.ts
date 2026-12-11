@@ -56,6 +56,12 @@ export const currentSponsors: SponsorTier[] = [
         logo: "/assets/img/sponsors/lovable.svg",
         logoLight: "/assets/img/sponsors/lovable-light.svg",
       },
+      {
+        name: "Automattic",
+        href: "https://automattic.com/",
+        logo: "/assets/img/sponsors/automattic.svg",
+        logoLight: "/assets/img/sponsors/automattic-light.svg",
+      },
     ],
   },
   {

@@ -94,6 +94,12 @@ export const currentSponsors: SponsorTier[] = [
         logo: "/assets/img/sponsors/polar.svg",
         logoLight: "/assets/img/sponsors/polar-light.svg",
       },
+      {
+        name: "Antithesis",
+        href: "https://antithesis.com/",
+        logo: "/assets/img/sponsors/antithesis.svg",
+        logoLight: "/assets/img/sponsors/antithesis-light.svg",
+      },
     ],
   },
   {

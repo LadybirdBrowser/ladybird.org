@@ -181,6 +181,7 @@ export const currentSponsors: SponsorTier[] = [
       { name: "wheelofnames.com", href: "https://wheelofnames.com" },
       { name: "All Things Secured", href: "https://www.allthingssecured.com" },
       { name: "publicqi", href: "https://x.com/publicqi" },
+      { name: "Aleksanteri Hirvonen", href: "https://x.com/a_hirvonen" },
     ],
   },
   {

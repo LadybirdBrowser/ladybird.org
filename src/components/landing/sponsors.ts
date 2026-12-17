@@ -182,6 +182,7 @@ export const currentSponsors: SponsorTier[] = [
       { name: "All Things Secured", href: "https://www.allthingssecured.com" },
       { name: "publicqi", href: "https://x.com/publicqi" },
       { name: "Aleksanteri Hirvonen", href: "https://x.com/a_hirvonen" },
+      { name: "Josh Puckett", href: "https://joshpuckett.me" },
     ],
   },
   {

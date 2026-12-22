@@ -40,14 +40,14 @@ const hasLogos = (tier: SponsorTier) => tier.sponsors.some((s) => s.logo);
                   <>
                     <img
                       class:list={[{ "only-dark": s.logoLight }]}
-                      style={`--logo-width: ${logoWidth(s.logo)}`}
+                      style={`--logo-width: ${logoWidth(s.logo, s.logoScale)}`}
                       src={s.logo}
                       alt={s.name}
                     />
                     {s.logoLight && (
                       <img
                         class="only-light"
-                        style={`--logo-width: ${logoWidth(s.logoLight)}`}
+                        style={`--logo-width: ${logoWidth(s.logoLight, s.logoScale)}`}
                         src={s.logoLight}
                         alt={s.name}
                       />

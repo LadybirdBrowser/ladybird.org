@@ -5,6 +5,8 @@ export type Sponsor = {
   // theme unless the logo already reads well on both backgrounds.
   logo?: string;
   logoLight?: string;
+  // Adjusts the automatic logo size, for logos that look too small or large.
+  logoScale?: number;
 };
 
 export type SponsorTier = {

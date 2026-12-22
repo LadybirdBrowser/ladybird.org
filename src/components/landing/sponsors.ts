@@ -161,13 +161,6 @@ export const currentSponsors: SponsorTier[] = [
       {
         name: "Arnav Guleria",
       },
-      {
-        name: "Obscura VPN",
-        href: "https://obscura.com/",
-        logo: "/assets/img/sponsors/obscura.svg",
-        logoLight: "/assets/img/sponsors/obscura-light.svg",
-        logoScale: 1.2,
-      },
     ],
   },
   {
@@ -193,6 +186,7 @@ export const currentSponsors: SponsorTier[] = [
       { name: "Aleksanteri Hirvonen", href: "https://x.com/a_hirvonen" },
       { name: "Josh Puckett", href: "https://joshpuckett.me" },
       { name: "Konstantin Vinogradov", href: "https://kvinogradov.com" },
+      { name: "Obscura VPN", href: "https://obscura.com" },
     ],
   },
   {

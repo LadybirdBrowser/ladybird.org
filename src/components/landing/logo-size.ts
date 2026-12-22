@@ -24,11 +24,11 @@ function aspectRatio(src: string): number {
 }
 
 // Returns the logo's width as a multiple of the base logo height.
-export function logoWidth(src: string, scale = 1): number {
+export function logoWidth(src: string): number {
   const aspect = aspectRatio(src);
   const height = Math.min(
     maxHeight,
     Math.max(minHeight, 2 / Math.sqrt(aspect))
   );
-  return Math.round(height * aspect * scale * 1000) / 1000;
+  return Math.round(height * aspect * 1000) / 1000;
 }

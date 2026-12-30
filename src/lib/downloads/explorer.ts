@@ -612,23 +612,9 @@ function setUp(root: HTMLElement) {
       each.tabIndex = selected ? 0 : -1;
       panelFor(each).hidden = !selected;
     }
-    reveal(tab);
     if (focus) tab.focus();
     if (remember)
       history.replaceState(null, "", `#${tab.getAttribute("aria-controls")}`);
-  }
-
-  /**
-   * Scrolls a row that scrolls sideways to show the whole tab, without
-   * scrolling the page as scrollIntoView() would. A hidden row has no size,
-   * so this waits until it shows.
-   */
-  function reveal(tab: HTMLElement) {
-    const list = tab.parentElement!;
-    const row = list.getBoundingClientRect();
-    const box = tab.getBoundingClientRect();
-    if (box.right > row.right) list.scrollLeft += box.right - row.right;
-    else if (box.left < row.left) list.scrollLeft -= row.left - box.left;
   }
 
   tabs.forEach((tab) => {
@@ -729,10 +715,6 @@ function setUp(root: HTMLElement) {
       render(manifest);
       loading.hidden = true;
       content.hidden = false;
-      const method = root.querySelector<HTMLElement>(
-        '.method-tabs [aria-selected="true"]'
-      );
-      if (method) reveal(method);
     } catch (reason) {
       console.error("Couldn’t show downloads:", reason);
       loading.hidden = true;

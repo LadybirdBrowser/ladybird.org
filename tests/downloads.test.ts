@@ -1,7 +1,16 @@
 import { test, expect, describe } from "bun:test";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import {
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  appImageCommand,
   appImages,
   aptChoices,
   detectArchitecture,
@@ -203,6 +212,22 @@ describe("AppImages", () => {
     expect(appImages(only)).toEqual([appImage]);
     expect(hasLinux(only)).toBe(true);
     expect(linuxArchitectures(only).all).toEqual(["arm64"]);
+  });
+
+  test("The command makes a download executable", () => {
+    const folder = mkdtempSync(join(tmpdir(), "ladybird-"));
+    try {
+      for (const name of [appImage.name, "it's $(false) here.AppImage"]) {
+        const path = join(folder, name);
+        writeFileSync(path, "", { mode: 0o644 });
+        Bun.spawnSync(["sh", "-ec", appImageCommand({ ...appImage, name })], {
+          cwd: folder,
+        });
+        expect(statSync(path).mode & 0o100).toBe(0o100);
+      }
+    } finally {
+      rmSync(folder, { recursive: true });
+    }
   });
 });
 

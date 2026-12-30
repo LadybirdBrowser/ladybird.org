@@ -1,5 +1,6 @@
 import { desktopUserAgent, loadReleases } from "./client";
 import {
+  appImageCommand,
   appImages,
   aptChoices,
   aptCommands,
@@ -391,6 +392,13 @@ function setUp(root: HTMLElement) {
         info
       );
       panels.replaceChildren(details);
+      slot("appimage-command").replaceChildren(
+        command(
+          appImageCommand(file),
+          "After downloading, make it executable",
+          "chmod command for the AppImage"
+        )
+      );
     }
 
     architecturePicker("appimage-architectures", images, (chosen) =>

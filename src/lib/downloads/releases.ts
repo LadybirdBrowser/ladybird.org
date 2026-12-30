@@ -763,6 +763,11 @@ export function flatpakCommand(flatpak: FlatpakRepository): string {
   return `flatpak install ${quote(flatpak.flatpakref)}`;
 }
 
+/** Makes a downloaded AppImage executable, in the folder that holds it. */
+export function appImageCommand(file: Download): string {
+  return `chmod +x ${quote(file.name)}`;
+}
+
 export function aptCommands(apt: AptRepository, system: AptSystem): string {
   // A key added by hand belongs in /etc/apt/keyrings (see sources.list(5)),
   // which the apt package creates. The repository's .sources files name this

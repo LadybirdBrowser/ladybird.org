@@ -242,16 +242,7 @@ const methods = {
           </fieldset>
           <div class="method__actions" data-slot="appimage-actions"></div>
           <div class="method__verify" data-slot="appimage-verify"></div>
-          <ol class="steps">
-            <li>Open the folder that you downloaded the AppImage to.</li>
-            <li>
-              <!-- One box beside the step's number, code and all. -->
-              <span
-                >Make it executable with <code>chmod +x</code> or in its properties.</span
-              >
-            </li>
-            <li>Open it to start Ladybird.</li>
-          </ol>
+          <div data-slot="appimage-command"></div>
         </section>
 
         <section
@@ -598,7 +589,7 @@ const methods = {
     white-space: nowrap;
   }
 
-  /* The steps after downloading a disk image or an AppImage. */
+  /* The steps after downloading a disk image. */
 
   .steps {
     display: grid;

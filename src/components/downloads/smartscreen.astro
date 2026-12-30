@@ -1,0 +1,188 @@
+---
+import { windowsPublisher } from "@/lib/downloads/config";
+---
+
+<!-- Shown once the Windows installer is downloaded: Microsoft Defender
+     SmartScreen stops an installer that few people have run yet. The dialogs
+     are drawings of it, and the steps below them say the same in text. -->
+<div class="smartscreen" data-smartscreen hidden>
+  <h3>If Windows stops the installer</h3>
+  <p>
+    Windows often warns about apps that few people have installed yet. When you
+    open the installer, you may see “Windows protected your PC”.
+  </p>
+  <ol>
+    <li>
+      <div class="dialog" aria-hidden="true">
+        <strong>Windows protected your PC</strong>
+        <span class="dialog__text"
+          >Microsoft Defender SmartScreen prevented an unrecognized app from
+          starting.</span
+        >
+        <span><span class="dialog__link dialog__target">More info</span></span>
+        <span class="dialog__buttons"><span>Don’t run</span></span>
+      </div>
+      <span class="step">Click <strong>More info</strong>.</span>
+    </li>
+    <li>
+      <div class="dialog" aria-hidden="true">
+        <strong>Windows protected your PC</strong>
+        <span class="dialog__text"
+          >Publisher: <span class="dialog__target">{windowsPublisher}</span
+          ></span
+        >
+        <span class="dialog__buttons"
+          ><span class="dialog__target">Run anyway</span><span>Don’t run</span
+          ></span
+        >
+      </div>
+      <span class="step"
+        >Check that the publisher names <strong>{windowsPublisher}</strong>,
+        then click <strong>Run anyway</strong>.</span
+      >
+    </li>
+  </ol>
+</div>
+
+<style>
+  .smartscreen {
+    max-width: 660px;
+    margin-top: 24px;
+    padding: 20px;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    background: var(--bg-page);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    text-align: left;
+    transition:
+      opacity 0.2s,
+      translate 0.2s;
+  }
+
+  .smartscreen[hidden] {
+    display: none;
+  }
+
+  @starting-style {
+    .smartscreen {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+
+  h3 {
+    margin: 0 0 4px;
+    font-size: var(--text-md);
+    font-weight: var(--weight-emphasis);
+    letter-spacing: normal;
+  }
+
+  p {
+    margin: 0;
+    color: var(--text-secondary);
+    text-wrap: pretty;
+  }
+
+  ol {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 20px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+
+  /* Both dialogs share a row, and both steps the next, so the dialogs are
+     as tall as each other whatever the length of the steps. */
+  li {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: 10px;
+    counter-increment: step;
+  }
+
+  /* The number hangs beside the step, as on a list. */
+  .step {
+    position: relative;
+    padding-left: 1.5em;
+    color: var(--text-secondary);
+    text-wrap: balance;
+  }
+
+  .step::before {
+    content: counter(step) ".";
+    position: absolute;
+    left: 0;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .step strong {
+    color: var(--text-primary);
+    font-weight: var(--weight-emphasis);
+  }
+
+  /* A drawing of the dialog in its own blue, the same in a dark page. */
+  .dialog {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    border-radius: 4px;
+    background: #2a5cb8;
+    color: #fff;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .dialog strong {
+    font-size: 15px;
+    font-weight: 400;
+  }
+
+  .dialog__text {
+    opacity: 0.9;
+  }
+
+  .dialog__link {
+    text-decoration: underline;
+  }
+
+  .dialog__buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 8px;
+  }
+
+  .dialog__buttons > span {
+    padding: 4px 12px;
+    background: #fff;
+    color: #000;
+    font-weight: 600;
+  }
+
+  /* What the step is about. */
+  .dialog .dialog__target {
+    outline: 2px solid #ffd54a;
+    outline-offset: 2px;
+    border-radius: 1px;
+  }
+
+  @media (max-width: 560px) {
+    ol {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .smartscreen {
+      transition: none;
+    }
+  }
+</style>

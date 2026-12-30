@@ -500,6 +500,12 @@ function setUp(root: HTMLElement) {
     slot("windows-requirement").textContent =
       `Ladybird for Windows requires ${windowsMinimum} or later${processors}.`;
     offer("windows", "Windows", files, "Download for Windows");
+    // Windows may stop the installer. The page says what to do once it is
+    // downloaded, and not before, when it would only worry.
+    slot("windows-actions").addEventListener("click", (event) => {
+      if ((event.target as Element).closest("a"))
+        find("[data-smartscreen]").hidden = false;
+    });
     return true;
   }
 

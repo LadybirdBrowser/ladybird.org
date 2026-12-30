@@ -1,4 +1,5 @@
 ---
+import SmartScreen from "@/components/downloads/smartscreen.astro";
 import { releasesURL, repositoryURL } from "@/lib/downloads/config";
 
 const buildInstructions =
@@ -153,6 +154,7 @@ const methods = {
             <legend class="visually-hidden">Architecture</legend>
           </fieldset>
           <div class="method__actions" data-slot="windows-actions"></div>
+          <SmartScreen />
           <div class="method__foot" data-slot="windows-foot"></div>
           <div class="method__verify" data-slot="windows-verify"></div>
         </section>

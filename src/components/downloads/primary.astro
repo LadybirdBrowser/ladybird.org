@@ -1,3 +1,7 @@
+---
+import SmartScreen from "@/components/downloads/smartscreen.astro";
+---
+
 <div class="download-cta">
   <div class="download-cta__actions">
     <span class="download-button-wrap">
@@ -49,6 +53,7 @@
   </div>
   <!-- Empty unless there is no download for the visitor's system. -->
   <p class="download-cta__meta" data-cta-meta></p>
+  <SmartScreen />
 </div>
 
 <script>
@@ -155,6 +160,12 @@
       version,
     ]);
     link.href = file.url;
+    // Windows may stop the installer, so say what to do once it downloads.
+    if (platform === "Windows")
+      link.addEventListener("click", () => {
+        const help = document.querySelector<HTMLElement>("[data-smartscreen]");
+        if (help) help.hidden = false;
+      });
   }
 
   if (link && label && detail && meta)

@@ -106,7 +106,7 @@ const methods = {
                 type="button"
                 role="tab"
                 id={`tab-${platform.toLowerCase()}`}
-                aria-controls={platform.toLowerCase()}
+                aria-controls={`panel-${platform.toLowerCase()}`}
                 aria-selected={index ? "false" : "true"}
                 tabindex={index ? -1 : undefined}
                 data-platform={platform}
@@ -133,7 +133,7 @@ const methods = {
       <div
         class="tabpanel"
         role="tabpanel"
-        id="macos"
+        id="panel-macos"
         aria-labelledby="tab-macos"
         tabindex="0"
       >
@@ -148,7 +148,7 @@ const methods = {
       <div
         class="tabpanel"
         role="tabpanel"
-        id="linux"
+        id="panel-linux"
         aria-labelledby="tab-linux"
         tabindex="0"
         hidden
@@ -157,8 +157,9 @@ const methods = {
           <span data-slot="linux-requirement"></span>
         </p>
 
-        <!-- One way to install at a time. Each tab and its panel share a name:
-             the panel's id is linux-<name>, which the address may name. -->
+        <!-- One way to install at a time. The address may name a tab, e.g.
+             #linux-apt. No element has that id, so the browser doesn't scroll
+             to the panel, away from the tabs above it. -->
         <div class="method-tabs" role="tablist" aria-label="Way to install">
           {
             Object.entries(methods).map(([method, name]) => (
@@ -166,7 +167,7 @@ const methods = {
                 type="button"
                 role="tab"
                 id={`tab-linux-${method}`}
-                aria-controls={`linux-${method}`}
+                aria-controls={`panel-linux-${method}`}
                 data-method={method}
                 set:text={name}
               />
@@ -177,7 +178,7 @@ const methods = {
         <section
           class="panel method"
           role="tabpanel"
-          id="linux-flatpak"
+          id="panel-linux-flatpak"
           aria-labelledby="tab-linux-flatpak"
         >
           <div class="method__actions" data-slot="flatpak-action"></div>
@@ -189,7 +190,7 @@ const methods = {
         <section
           class="panel method"
           role="tabpanel"
-          id="linux-apt"
+          id="panel-linux-apt"
           aria-labelledby="tab-linux-apt"
           hidden
         >
@@ -204,7 +205,7 @@ const methods = {
         <section
           class="panel method"
           role="tabpanel"
-          id="linux-rpm"
+          id="panel-linux-rpm"
           aria-labelledby="tab-linux-rpm"
           hidden
         >
@@ -216,7 +217,7 @@ const methods = {
         <section
           class="panel method"
           role="tabpanel"
-          id="linux-pacman"
+          id="panel-linux-pacman"
           aria-labelledby="tab-linux-pacman"
           hidden
         >
@@ -228,7 +229,7 @@ const methods = {
         <section
           class="panel method"
           role="tabpanel"
-          id="linux-appimage"
+          id="panel-linux-appimage"
           aria-labelledby="tab-linux-appimage"
           hidden
         >
@@ -243,7 +244,7 @@ const methods = {
         <section
           class="panel method"
           role="tabpanel"
-          id="linux-other"
+          id="panel-linux-other"
           aria-labelledby="tab-linux-other"
           hidden
         >

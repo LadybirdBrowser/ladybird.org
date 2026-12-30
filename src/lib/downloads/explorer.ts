@@ -601,6 +601,10 @@ function setUp(root: HTMLElement) {
   );
   const panelFor = (tab: HTMLElement) =>
     find(`#${tab.getAttribute("aria-controls")}`);
+  // What the address calls a tab, e.g. "linux-apt" for the panel
+  // "panel-linux-apt".
+  const nameOf = (tab: HTMLElement) =>
+    tab.getAttribute("aria-controls")!.replace(/^panel-/, "");
   const rowOf = (tab: HTMLElement) =>
     tabs.filter((each) => each.parentElement === tab.parentElement);
   const linuxTab = find<HTMLButtonElement>("#tab-linux");
@@ -613,8 +617,7 @@ function setUp(root: HTMLElement) {
       panelFor(each).hidden = !selected;
     }
     if (focus) tab.focus();
-    if (remember)
-      history.replaceState(null, "", `#${tab.getAttribute("aria-controls")}`);
+    if (remember) history.replaceState(null, "", `#${nameOf(tab)}`);
   }
 
   tabs.forEach((tab) => {
@@ -644,7 +647,7 @@ function setUp(root: HTMLElement) {
       (tab) =>
         !tab.hidden &&
         !(tab.dataset["method"] && linuxTab.hidden) &&
-        tab.getAttribute("aria-controls") === id
+        nameOf(tab) === id
     );
   }
 

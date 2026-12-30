@@ -47,8 +47,7 @@
       >All downloads <span aria-hidden="true">→</span></a
     >
   </div>
-  <!-- Empty unless there is something to say: a note for systems Ladybird
-       doesn't support yet, or install help after a download starts. -->
+  <!-- Empty unless there is no download for the visitor's system. -->
   <p class="download-cta__meta" data-cta-meta></p>
 </div>
 
@@ -138,16 +137,10 @@
         version,
       ]);
       link.href = file.url;
-      link.addEventListener("click", () => {
-        meta.textContent =
-          "Downloading. Open the disk image and drag Ladybird into Applications.";
-      });
     } else {
       const { all } = linuxArchitectures(release);
       details(detail, [architectureList(all, "Linux"), version]);
     }
-    // Announce later changes, such as the hint after clicking, but not the initial fill.
-    meta.setAttribute("aria-live", "polite");
   }
 
   if (link && label && detail && meta)
@@ -363,7 +356,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Kept in the page while empty, so screen readers hear what it says later. */
   .download-cta__meta:empty {
     margin: 0;
   }

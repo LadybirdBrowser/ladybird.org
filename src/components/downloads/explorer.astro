@@ -142,11 +142,6 @@ const methods = {
         <section class="panel method">
           <div class="method__actions" data-slot="mac-actions"></div>
           <div class="method__verify" data-slot="mac-verify"></div>
-          <ol class="steps">
-            <li>Open the downloaded disk image.</li>
-            <li>Drag Ladybird into your Applications folder.</li>
-            <li>Open Ladybird from Applications.</li>
-          </ol>
         </section>
       </div>
 
@@ -589,44 +584,6 @@ const methods = {
     white-space: nowrap;
   }
 
-  /* The steps after downloading a disk image. */
-
-  .steps {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px 24px;
-    margin: 16px 0 0;
-    padding: 20px 0 0;
-    border-top: 1px solid var(--border-light);
-    list-style: none;
-    counter-reset: step;
-    font-size: var(--text-sm);
-    line-height: 1.5;
-  }
-
-  .steps li {
-    counter-increment: step;
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-  }
-
-  /* A fixed-size circle with a line-height equal to its height keeps the
-     digit optically centered, regardless of the surrounding line height. */
-  .steps li::before {
-    content: counter(step);
-    flex-shrink: 0;
-    width: 24px;
-    height: 24px;
-    border: 1px solid var(--border);
-    border-radius: 50%;
-    color: var(--text-primary);
-    font-size: 13px;
-    line-height: 22px;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-  }
-
   /* What every card can hold: buttons, a footer, a picker. */
 
   .method__actions {
@@ -952,7 +909,7 @@ const methods = {
     }
   }
 
-  /* Under a download button, above the steps. */
+  /* Under a download button. */
   .method__verify :global(.verify__details) {
     margin: -8px 0 16px;
   }
@@ -1166,10 +1123,6 @@ const methods = {
 
     .method__actions :global(.verify__trigger) {
       align-self: center;
-    }
-
-    .steps {
-      grid-template-columns: 1fr;
     }
 
     /* The description gets a line of its own, so it keeps its width. */

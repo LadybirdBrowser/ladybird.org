@@ -52,6 +52,17 @@ function setUp(root: HTMLElement) {
     name: string
   ) => find<T>(`[data-field="${name}"]`, scope);
 
+  function element<K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    className?: string,
+    text = ""
+  ): HTMLElementTagNameMap[K] {
+    const result = document.createElement(tag);
+    if (className) result.className = className;
+    result.textContent = text;
+    return result;
+  }
+
   function instantiate(name: string): DocumentFragment {
     const template = find<HTMLTemplateElement>(`[data-template="${name}"]`);
     return template.content.cloneNode(true) as DocumentFragment;
@@ -100,23 +111,18 @@ function setUp(root: HTMLElement) {
   function showCommands(code: HTMLElement, text: string) {
     code.replaceChildren(
       ...text.split("\n").map((line) => {
-        const block = document.createElement("span");
-        block.className = "command__line";
+        const block = element("span", "command__line");
         block.append(
           ...line.split(" ").flatMap((word, index) => {
-            const span = document.createElement("span");
-            span.className = "command__word";
             // A path or URL may also break after a slash.
             const pieces = word.split(/(?<=\/)(?!\/)/);
+            const span = element("span", "command__word");
             if (pieces.length === 1) span.textContent = word;
             else
               span.append(
-                ...pieces.map((piece) => {
-                  const box = document.createElement("span");
-                  box.className = "command__piece";
-                  box.textContent = piece;
-                  return box;
-                })
+                ...pieces.map((piece) =>
+                  element("span", "command__piece", piece)
+                )
               );
             return index ? [" ", span] : [span];
           })
@@ -126,29 +132,21 @@ function setUp(root: HTMLElement) {
     );
   }
 
-  /** Commands in a box with a Copy button. Text in backticks in the title is
-   * code, as in the checks. */
+  /**
+   * Commands in a box with a Copy button. Text in backticks in the title is
+   * code, as in the checks. Text for a file is shown as it is: no prompts, and
+   * no wrapping.
+   */
   function command(
     text: string,
     title: string,
-    what: string
+    what: string,
+    forFile = false
   ): DocumentFragment {
     const fragment = instantiate("command");
     withCode(field(fragment, "title"), title);
-    showCommands(field(fragment, "code"), text);
-    copyButton(field<HTMLButtonElement>(fragment, "copy"), text, what);
-    return fragment;
-  }
-
-  /** Text for a file, shown as it is: no prompts, and no wrapping. */
-  function fileText(
-    text: string,
-    title: string,
-    what: string
-  ): DocumentFragment {
-    const fragment = instantiate("command");
-    withCode(field(fragment, "title"), title);
-    field(fragment, "code").textContent = text;
+    if (forFile) field(fragment, "code").textContent = text;
+    else showCommands(field(fragment, "code"), text);
     copyButton(field<HTMLButtonElement>(fragment, "copy"), text, what);
     return fragment;
   }
@@ -184,12 +182,9 @@ function setUp(root: HTMLElement) {
   }
 
   /** Text with commands and output in backticks, which become code. */
-  function withCode(element: HTMLElement, text: string) {
+  function withCode(target: HTMLElement, text: string) {
     text.split("`").forEach((part, index) => {
-      if (index % 2 === 0) return element.append(part);
-      const code = document.createElement("code");
-      code.textContent = part;
-      element.append(code);
+      target.append(index % 2 ? element("code", "", part) : part);
     });
   }
 
@@ -234,12 +229,9 @@ function setUp(root: HTMLElement) {
       );
     }
     field(item, "links").replaceChildren(
-      ...(check.links ?? []).map(({ text, url }) => {
-        const anchor = link(document.createElement("a"), url);
-        anchor.className = "verify__link";
-        anchor.textContent = text;
-        return anchor;
-      })
+      ...(check.links ?? []).map(({ text, url }) =>
+        link(element("a", "verify__link", text), url)
+      )
     );
     return item;
   }
@@ -538,10 +530,11 @@ function setUp(root: HTMLElement) {
       const steps = pacmanSteps(pacman);
       slot("pacman-command").replaceChildren(
         command(steps.key, "1. Trust the signing key", "key commands"),
-        fileText(
+        command(
           steps.configuration,
           "2. Add to the end of `/etc/pacman.conf`",
-          "pacman.conf section"
+          "pacman.conf section",
+          true
         ),
         command(
           steps.install,
@@ -577,14 +570,9 @@ function setUp(root: HTMLElement) {
   }
 
   function renderSource(release: Release) {
-    slot("source-files").replaceChildren(
-      ...downloadsFor(release, "source").map(fileRow),
-      ...thirdPartyRows(release)
-    );
-  }
-
-  // The LGPL libraries go in one collapsed row: few people need their source.
-  function thirdPartyRows(release: Release): DocumentFragment[] {
+    const list = slot("source-files");
+    list.replaceChildren(...downloadsFor(release, "source").map(fileRow));
+    // The LGPL libraries go in one collapsed row: few people need their source.
     const libraries = release.thirdPartySources;
     if (!libraries.length) return [];
     const group = instantiate("third-party");
@@ -640,19 +628,18 @@ function setUp(root: HTMLElement) {
     tab.addEventListener("keydown", (event: KeyboardEvent) => {
       const visible = rowOf(tab).filter((each) => !each.hidden);
       const position = visible.indexOf(tab);
-      const target =
-        event.key === "ArrowRight"
-          ? visible[(position + 1) % visible.length]
-          : event.key === "ArrowLeft"
-            ? visible[(position - 1 + visible.length) % visible.length]
-            : event.key === "Home"
-              ? visible[0]
-              : event.key === "End"
-                ? visible.at(-1)
-                : undefined;
-      if (!target) return;
+      // Where each key goes. Past either end is the other end.
+      const target = (
+        {
+          ArrowRight: position + 1,
+          ArrowLeft: position - 1,
+          Home: 0,
+          End: -1,
+        } as Record<string, number>
+      )[event.key];
+      if (target === undefined) return;
       event.preventDefault();
-      select(target, true, true);
+      select(visible.at(target % visible.length)!, true, true);
     });
   });
 

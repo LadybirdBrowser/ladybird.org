@@ -175,12 +175,9 @@ function parseThirdPartySource(value: unknown): ThirdPartySource {
 function parseDownload(value: unknown): Download {
   const entry = record(value);
   return {
+    ...parseThirdPartySource(entry),
     platform: string(entry["platform"]),
     architecture: optional(entry["architecture"], string),
-    name: fileName(entry["name"]),
-    url: url(entry["url"]),
-    size: size(entry["size"]),
-    sha256: digest(entry["sha256"]),
     attestation: optional(entry["attestation"], url),
     attestation_bundle: optional(entry["attestation_bundle"], url),
     signature: optional(entry["signature"], url),
@@ -377,9 +374,9 @@ export function linuxArchitectures(release: Release): {
   const sets = [
     flatpak?.architectures,
     images.length ? images : undefined,
-    ...(apt?.systems.map((system) => system.architectures) ?? []),
-    ...(rpm?.systems.map((system) => system.architectures) ?? []),
-    ...(pacman?.systems.map((system) => system.architectures) ?? []),
+    ...[apt, rpm, pacman].flatMap(
+      (each) => each?.systems.map((system) => system.architectures) ?? []
+    ),
   ]
     .filter((each): each is string[] => Boolean(each))
     .map((each) => architectureSet(each).join());
@@ -557,14 +554,6 @@ function isAttested(file: Download): boolean {
   );
 }
 
-/** The file's attestation in Sigstore's public log, if the manifest links it. */
-function attestationLog(file: Download): string | undefined {
-  return isAttested(file) &&
-    file.attestation!.startsWith("https://search.sigstore.dev/")
-    ? file.attestation
-    : undefined;
-}
-
 export interface Check {
   /** What it checks, e.g. "Apple notarization and signer". */
   title: string;
@@ -694,8 +683,10 @@ export function verification(file: Download): Check[] {
   const signature = signatureCheck(file);
   if (signature) checks.push(signature);
   if (isAttested(file)) {
-    const log = attestationLog(file);
-    const links = log ? [{ text: "Sigstore log entry", url: log }] : undefined;
+    // The attestation in Sigstore's public log, if the manifest links that.
+    const links = file.attestation!.startsWith("https://search.sigstore.dev/")
+      ? [{ text: "Sigstore log entry", url: file.attestation! }]
+      : undefined;
     checks.push(
       file.attestation_bundle
         ? bundleCheck(file, file.attestation_bundle, links)
@@ -721,49 +712,52 @@ const keyLink = (url: string) => ({
 // install by default (curl is missing from Ubuntu's desktop install). macOS
 // has curl and no wget.
 
-export function flatpakKeyCheck(flatpak: FlatpakRepository): Check {
-  return {
-    title: "Signing key",
-    links: [keyLink(flatpak.flatpakrepo)],
-    note: "Flatpak saves this key when it adds the repository.",
+/** The signing key of a repository, with the fingerprint pinned for it. */
+const keyCheck = (
+  kind: keyof typeof signingKeys,
+  url: string,
+  note: string,
+  command?: string
+): Check => ({
+  title: "Signing key",
+  links: [keyLink(url)],
+  note,
+  command,
+  outcome: "Expected fingerprint:",
+  expected: signingKeys[kind],
+});
+
+export const flatpakKeyCheck = (flatpak: FlatpakRepository) =>
+  keyCheck(
+    "flatpak",
+    flatpak.flatpakrepo,
+    "Flatpak saves this key when it adds the repository.",
     // The key in the .flatpakref that the install command uses.
-    command: `wget -qO- ${quote(flatpak.flatpakref)} | sed -n 's/^GPGKey=//p' | base64 -d | gpg --show-keys`,
-    outcome: "Expected fingerprint:",
-    expected: signingKeys.flatpak,
-  };
-}
+    `wget -qO- ${quote(flatpak.flatpakref)} | sed -n 's/^GPGKey=//p' | base64 -d | gpg --show-keys`
+  );
 
-export function aptKeyCheck(apt: AptRepository): Check {
-  return {
-    title: "Signing key",
-    links: [keyLink(apt.key)],
-    note: "APT verifies the repository with this key. Check it after saving it, before `apt update`.",
-    command: `gpg --show-keys ${aptKeyring}`,
-    outcome: "Expected fingerprint:",
-    expected: signingKeys.apt,
-  };
-}
+export const aptKeyCheck = (apt: AptRepository) =>
+  keyCheck(
+    "apt",
+    apt.key,
+    "APT verifies the repository with this key. Check it after saving it, before `apt update`.",
+    `gpg --show-keys ${aptKeyring}`
+  );
 
-export function rpmKeyCheck(rpm: RpmRepository): Check {
-  return {
-    title: "Signing key",
-    links: [keyLink(rpm.key)],
-    note: "DNF shows its fingerprint when it asks to import this key on first install.",
-    outcome: "Expected fingerprint:",
-    expected: signingKeys.rpm,
-  };
-}
+export const rpmKeyCheck = (rpm: RpmRepository) =>
+  keyCheck(
+    "rpm",
+    rpm.key,
+    "DNF shows its fingerprint when it asks to import this key on first install."
+  );
 
-export function pacmanKeyCheck(pacman: PacmanRepository): Check {
-  return {
-    title: "Signing key",
-    links: [keyLink(pacman.key)],
-    note: "pacman verifies the repository and every package with this key.",
-    command: `curl -fsSL ${quote(pacman.key)} | gpg --show-keys`,
-    outcome: "Expected fingerprint:",
-    expected: signingKeys.pacman,
-  };
-}
+export const pacmanKeyCheck = (pacman: PacmanRepository) =>
+  keyCheck(
+    "pacman",
+    pacman.key,
+    "pacman verifies the repository and every package with this key.",
+    `curl -fsSL ${quote(pacman.key)} | gpg --show-keys`
+  );
 
 export function flatpakCommand(flatpak: FlatpakRepository): string {
   return `flatpak install ${quote(flatpak.flatpakref)}`;
@@ -789,23 +783,16 @@ export function rpmCommands(rpm: RpmRepository): string {
 }
 
 /** The steps that add the pacman repository and install from it, in order. */
-export interface PacmanSteps {
-  /** Commands that trust the repository's key. */
-  key: string;
-  /** The section to add to /etc/pacman.conf by hand. */
-  configuration: string;
-  /** The command that installs the package. */
-  install: string;
-}
-
-export function pacmanSteps(pacman: PacmanRepository): PacmanSteps {
+export function pacmanSteps(pacman: PacmanRepository) {
   return {
-    // pacman trusts only the key with the pinned fingerprint.
+    // Commands that trust the repository's key, the one with the pinned
+    // fingerprint only.
     key: [
       `curl -fsSLO ${quote(pacman.key)}`,
       `sudo pacman-key --add ${quote(savedAs(pacman.key))}`,
       `sudo pacman-key --lsign-key ${signingKeys.pacman}`,
     ].join("\n"),
+    // The section to add to /etc/pacman.conf by hand.
     configuration: pacmanConfiguration,
     // Arch supports upgrading the whole system only, so the install does too.
     install: `sudo pacman -Syu ${pacman.package}`,

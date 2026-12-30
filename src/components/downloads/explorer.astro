@@ -4,6 +4,16 @@ import { releasesURL, repositoryURL } from "@/lib/downloads/config";
 const buildInstructions =
   "https://github.com/LadybirdBrowser/ladybird/blob/master/Documentation/BuildInstructionsLadybird.md";
 const repository = repositoryURL;
+const platforms = ["macOS", "Linux"];
+// The ways to install on Linux, by the name that the address has for each.
+const methods = {
+  flatpak: "Flatpak",
+  apt: "Ubuntu",
+  rpm: "Fedora",
+  pacman: "Arch",
+  appimage: "AppImage",
+  other: "Other",
+};
 ---
 
 <section class="hero">
@@ -28,9 +38,13 @@ const repository = repositoryURL;
     <div aria-hidden="true">
       <div class="platform-bar">
         <!-- The switch itself, not yet usable. Its labels never change. -->
-        <span class="platform-tabs platform-tabs--waiting"
-          ><span class="tab">macOS</span><span class="tab">Linux</span></span
-        >
+        <span class="platform-tabs">
+          {
+            platforms.map((platform) => (
+              <span class="tab" set:text={platform} />
+            ))
+          }
+        </span>
         <span class="release-line"
           ><span class="tag">Alpha</span><span
             class="skeleton"
@@ -86,22 +100,20 @@ const repository = repositoryURL;
       <h2 id="install-heading" class="visually-hidden">Install Ladybird</h2>
       <div class="platform-bar">
         <div class="platform-tabs" role="tablist" aria-label="Operating system">
-          <button
-            type="button"
-            role="tab"
-            id="tab-macos"
-            aria-controls="macos"
-            aria-selected="true"
-            data-platform="macOS">macOS</button
-          ><button
-            type="button"
-            role="tab"
-            id="tab-linux"
-            aria-controls="linux"
-            aria-selected="false"
-            tabindex="-1"
-            data-platform="Linux">Linux</button
-          >
+          {
+            platforms.map((platform, index) => (
+              <button
+                type="button"
+                role="tab"
+                id={`tab-${platform.toLowerCase()}`}
+                aria-controls={platform.toLowerCase()}
+                aria-selected={index ? "false" : "true"}
+                tabindex={index ? -1 : undefined}
+                data-platform={platform}
+                set:text={platform}
+              />
+            ))
+          }
         </div>
         <p class="release-line">
           <span class="tag">Alpha</span>
@@ -153,43 +165,18 @@ const repository = repositoryURL;
         <!-- One way to install at a time. Each tab and its panel share a name:
              the panel's id is linux-<name>, which the address may name. -->
         <div class="method-tabs" role="tablist" aria-label="Way to install">
-          <button
-            type="button"
-            role="tab"
-            id="tab-linux-flatpak"
-            aria-controls="linux-flatpak"
-            data-method="flatpak">Flatpak</button
-          ><button
-            type="button"
-            role="tab"
-            id="tab-linux-apt"
-            aria-controls="linux-apt"
-            data-method="apt">Ubuntu</button
-          ><button
-            type="button"
-            role="tab"
-            id="tab-linux-rpm"
-            aria-controls="linux-rpm"
-            data-method="rpm">Fedora</button
-          ><button
-            type="button"
-            role="tab"
-            id="tab-linux-pacman"
-            aria-controls="linux-pacman"
-            data-method="pacman">Arch</button
-          ><button
-            type="button"
-            role="tab"
-            id="tab-linux-appimage"
-            aria-controls="linux-appimage"
-            data-method="appimage">AppImage</button
-          ><button
-            type="button"
-            role="tab"
-            id="tab-linux-other"
-            aria-controls="linux-other"
-            data-method="other">Other</button
-          >
+          {
+            Object.entries(methods).map(([method, name]) => (
+              <button
+                type="button"
+                role="tab"
+                id={`tab-linux-${method}`}
+                aria-controls={`linux-${method}`}
+                data-method={method}
+                set:text={name}
+              />
+            ))
+          }
         </div>
 
         <section
@@ -415,15 +402,6 @@ const repository = repositoryURL;
     display: none !important;
   }
 
-  .label {
-    display: block;
-    margin: 0 0 8px;
-    padding: 0;
-    font-size: var(--text-xs);
-    font-weight: var(--weight-emphasis);
-    color: var(--text-muted);
-  }
-
   /* ---- Notices, loading, and errors ---- */
 
   .notice {
@@ -523,14 +501,11 @@ const repository = repositoryURL;
       background 0.2s;
   }
 
-  .platform-tabs [role="tab"]:hover {
-    color: var(--text-primary);
-  }
-
-  .platform-tabs [aria-selected="true"] {
+  /* The chosen option of a switch, here and in a card's selector. */
+  .platform-tabs [aria-selected="true"],
+  .segmented :global(label:has(:checked)) {
     border-color: var(--border);
     background: var(--bg-page);
-    color: var(--text-primary);
     box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
   }
 
@@ -590,11 +565,13 @@ const repository = repositoryURL;
     transition: background 0.2s;
   }
 
-  .method-tabs [role="tab"]:hover {
-    color: var(--text-primary);
-  }
-
-  .method-tabs [aria-selected="true"] {
+  /* A tab or an option that is chosen, or under the pointer. */
+  .platform-tabs [role="tab"]:hover,
+  .platform-tabs [aria-selected="true"],
+  .method-tabs [role="tab"]:hover,
+  .method-tabs [aria-selected="true"],
+  .segmented :global(label:hover),
+  .segmented :global(label:has(:checked)) {
     color: var(--text-primary);
   }
 
@@ -726,17 +703,6 @@ const repository = repositoryURL;
       background 0.2s;
   }
 
-  .segmented :global(label:hover) {
-    color: var(--text-primary);
-  }
-
-  .segmented :global(label:has(:checked)) {
-    border-color: var(--border);
-    background: var(--bg-page);
-    color: var(--text-primary);
-    box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
-  }
-
   .segmented :global(label:has(:focus-visible)) {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
@@ -855,10 +821,6 @@ const repository = repositoryURL;
     border-bottom: 1px solid var(--border-light);
   }
 
-  .files :global(.file[hidden]) {
-    display: none;
-  }
-
   /* A name breaks at its hyphens, or anywhere if it has none that fit. */
   .files :global(.file__link) {
     font-weight: var(--weight-emphasis);
@@ -878,7 +840,8 @@ const repository = repositoryURL;
     min-width: 0;
   }
 
-  .files :global(.file__label) {
+  .files :global(.file__label),
+  .downloads :global(.verify__label) {
     font-weight: var(--weight-emphasis);
     color: var(--text-primary);
   }
@@ -909,16 +872,21 @@ const repository = repositoryURL;
     display: none;
   }
 
+  /* What opens a row or the checks, and its arrow, which turns. */
   .files :global(.file-group summary:hover),
-  .files :global(.file-group details[open] summary) {
+  .files :global(.file-group details[open] summary),
+  .downloads :global(.verify__trigger:hover),
+  .downloads :global(.verify__trigger[aria-expanded="true"]) {
     color: var(--text-primary);
   }
 
-  .files :global(.file-group summary svg) {
+  .files :global(.file-group summary svg),
+  .downloads :global(.verify__trigger svg) {
     transition: transform 0.15s;
   }
 
-  .files :global(.file-group details[open] summary svg) {
+  .files :global(.file-group details[open] summary svg),
+  .downloads :global(.verify__trigger[aria-expanded="true"] svg) {
     transform: rotate(180deg);
   }
 
@@ -965,19 +933,6 @@ const repository = repositoryURL;
     font: inherit;
     font-size: var(--text-xs);
     cursor: pointer;
-  }
-
-  .downloads :global(.verify__trigger:hover),
-  .downloads :global(.verify__trigger[aria-expanded="true"]) {
-    color: var(--text-primary);
-  }
-
-  .downloads :global(.verify__trigger svg) {
-    transition: transform 0.15s;
-  }
-
-  .downloads :global(.verify__trigger[aria-expanded="true"] svg) {
-    transform: rotate(180deg);
   }
 
   .downloads :global(.verify__details) {
@@ -1031,11 +986,6 @@ const repository = repositoryURL;
     font-family: var(--font-mono);
     color: var(--text-primary);
     overflow-wrap: anywhere;
-  }
-
-  .downloads :global(.verify__label) {
-    font-weight: var(--weight-emphasis);
-    color: var(--text-primary);
   }
 
   /* Each check is a section of its own, divided by a rule. */

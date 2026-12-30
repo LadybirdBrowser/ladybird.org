@@ -80,13 +80,6 @@
     });
   }
 
-  function skeleton(width: string): HTMLElement {
-    const bar = document.createElement("span");
-    bar.className = "skeleton";
-    bar.style.width = width;
-    return bar;
-  }
-
   async function prepare(
     link: HTMLAnchorElement,
     label: HTMLElement,
@@ -113,9 +106,10 @@
     if (more) more.hidden = false;
     const cta = link.closest<HTMLElement>(".download-cta");
     cta?.setAttribute("aria-busy", "true");
-    detail.replaceChildren(
-      skeleton(platform === "macOS" ? "20.3em" : "13.7em")
-    );
+    const bar = document.createElement("span");
+    bar.className = "skeleton";
+    bar.style.width = platform === "macOS" ? "20.3em" : "13.7em";
+    detail.replaceChildren(bar);
 
     let release;
     try {
@@ -341,12 +335,6 @@
     --skeleton-shine: color-mix(in srgb, currentColor 42%, transparent);
   }
 
-  @media (max-width: 640px) {
-    .download-cta :global(.skeleton) {
-      margin-inline: auto;
-    }
-  }
-
   .download-cta__more {
     font-size: var(--text-sm);
     color: var(--text-secondary);
@@ -422,6 +410,10 @@
     .download-cta__meta {
       margin-left: 0;
       text-align: center;
+    }
+
+    .download-cta :global(.skeleton) {
+      margin-inline: auto;
     }
   }
 </style>

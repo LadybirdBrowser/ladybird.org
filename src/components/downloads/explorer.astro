@@ -256,9 +256,11 @@ const methods = {
       </div>
     </section>
 
-    <section class="section" id="source" aria-labelledby="source-heading">
-      <h2 id="source-heading" class="section-heading">Source code</h2>
-      <ul class="files" data-slot="source-files"></ul>
+    <!-- Quieter than the ways to install, so that its links don't compete
+         with the download button above. -->
+    <section class="more" id="source" aria-labelledby="source-heading">
+      <h2 id="source-heading" class="more__heading">Source code</h2>
+      <ul class="files files--quiet" data-slot="source-files"></ul>
     </section>
   </div>
 
@@ -834,6 +836,42 @@ const methods = {
     margin: 0 0 8px;
     font-size: var(--text-xs);
     color: var(--text-secondary);
+  }
+
+  /* What few visitors need, below the ways to install: smaller and in the
+     color of text, so that the download button stays the one thing to click. */
+  .more {
+    padding: 48px 0 var(--section-spacing);
+    /* Clear of the sticky header when the address names it. */
+    scroll-margin-top: 48px;
+  }
+
+  .more__heading {
+    margin: 0 0 8px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-emphasis);
+    letter-spacing: normal;
+  }
+
+  .files--quiet {
+    font-size: var(--text-sm);
+  }
+
+  .downloads .files--quiet :global(.file__link) {
+    color: var(--text-secondary);
+    font-weight: var(--weight-text);
+    text-decoration-color: var(--border);
+  }
+
+  .downloads .files--quiet :global(.file__link:hover) {
+    color: var(--text-primary);
+    text-decoration-color: currentColor;
+  }
+
+  .downloads .files--quiet :global(.file__label) {
+    color: var(--text-secondary);
+    font-weight: var(--weight-text);
   }
 
   /* In a card, whose border frames the list, lines go between rows only. */

@@ -54,13 +54,22 @@ const methods = {
       <p class="tabpanel__intro">
         <span class="skeleton" style="width: 30em"></span>
       </p>
-      <!-- The first card on either tab starts with an install button. -->
+      <!-- The card for macOS. -->
       <div class="panel method">
         <div class="method__actions">
           <!-- A real button's box, so it has exactly its size. -->
           <span class="btn btn--primary skeleton-button"
             ><svg width="18" height="18"></svg>Download for macOS</span
           >
+          <span class="method__file"
+            ><span class="skeleton" style="width: 19em"></span><span
+              class="skeleton"
+              style="width: 5em"></span></span
+          >
+        </div>
+        <div class="method__foot">
+          <span></span>
+          <span class="skeleton" style="width: 9em"></span>
         </div>
       </div>
     </div>
@@ -140,7 +149,11 @@ const methods = {
         <p class="tabpanel__intro" data-slot="mac-requirement"></p>
 
         <section class="panel method">
+          <fieldset class="segmented" data-slot="mac-architectures" hidden>
+            <legend class="visually-hidden">Architecture</legend>
+          </fieldset>
           <div class="method__actions" data-slot="mac-actions"></div>
+          <div class="method__foot" data-slot="mac-foot"></div>
           <div class="method__verify" data-slot="mac-verify"></div>
         </section>
       </div>
@@ -183,7 +196,7 @@ const methods = {
         >
           <div class="method__actions" data-slot="flatpak-action"></div>
           <div data-slot="flatpak-command"></div>
-          <p class="method__foot" data-slot="flatpak-foot"></p>
+          <div class="method__foot" data-slot="flatpak-foot"></div>
           <div class="method__verify" data-slot="flatpak-verify"></div>
         </section>
 
@@ -198,7 +211,7 @@ const methods = {
             <legend class="visually-hidden">Ubuntu version</legend>
           </fieldset>
           <div data-slot="apt-command"></div>
-          <p class="method__foot" data-slot="apt-foot"></p>
+          <div class="method__foot" data-slot="apt-foot"></div>
           <div class="method__verify" data-slot="apt-verify"></div>
         </section>
 
@@ -210,7 +223,7 @@ const methods = {
           hidden
         >
           <div data-slot="rpm-command"></div>
-          <p class="method__foot" data-slot="rpm-foot"></p>
+          <div class="method__foot" data-slot="rpm-foot"></div>
           <div class="method__verify" data-slot="rpm-verify"></div>
         </section>
 
@@ -222,7 +235,7 @@ const methods = {
           hidden
         >
           <div class="method__steps" data-slot="pacman-command"></div>
-          <p class="method__foot" data-slot="pacman-foot"></p>
+          <div class="method__foot" data-slot="pacman-foot"></div>
           <div class="method__verify" data-slot="pacman-verify"></div>
         </section>
 
@@ -233,12 +246,13 @@ const methods = {
           aria-labelledby="tab-linux-appimage"
           hidden
         >
-          <fieldset class="segmented" data-slot="appimage-architectures">
+          <fieldset class="segmented" data-slot="appimage-architectures" hidden>
             <legend class="visually-hidden">Architecture</legend>
           </fieldset>
           <div class="method__actions" data-slot="appimage-actions"></div>
-          <div class="method__verify" data-slot="appimage-verify"></div>
           <div data-slot="appimage-command"></div>
+          <div class="method__foot" data-slot="appimage-foot"></div>
+          <div class="method__verify" data-slot="appimage-verify"></div>
         </section>
 
         <section
@@ -248,7 +262,7 @@ const methods = {
           aria-labelledby="tab-linux-other"
           hidden
         >
-          <fieldset class="segmented" data-slot="linux-files-architectures">
+          <fieldset class="segmented" data-slot="other-architectures" hidden>
             <legend class="visually-hidden">Architecture</legend>
           </fieldset>
           <ul class="files" data-slot="linux-files"></ul>
@@ -315,10 +329,11 @@ const methods = {
   </template>
 
   <!-- Verification exists for the few who want it: one quiet toggle per
-       file, with the details expanding underneath. -->
+       file or repository, always at the right edge, with the details
+       expanding underneath. -->
   <template data-template="verify-trigger">
     <button type="button" class="verify__trigger" data-field="trigger"
-      >Verification<svg
+      ><span data-field="label"></span><svg
         width="10"
         height="10"
         viewBox="0 0 24 24"
@@ -578,42 +593,72 @@ const methods = {
     white-space: nowrap;
   }
 
-  /* What every card can hold: buttons, a footer, a picker. */
+  /* Every card has the same order: a choice if there is one, the button or the
+     commands, and a footer. */
+
+  .method {
+    --card-padding: 28px;
+    padding: var(--card-padding);
+  }
+
+  /* The footer is the bottom of the card. */
+  .method:has(> .method__foot) {
+    padding-bottom: 0;
+  }
 
   .method__actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 12px 16px;
-    /* Inside a card, what follows a button is as far from it as what comes
-       before it, such as a picker. */
-    margin-bottom: 16px;
   }
 
-  /* The size of what the button downloads, and its Verification toggle. The
-     size belongs to the button, so it sits closer to it than to the toggle. */
-  .method__actions :global(.method__info) {
-    display: inline-flex;
-    align-items: center;
-    gap: 24px;
-    margin-left: -4px;
-  }
-
-  .method__actions :global(.method__meta) {
-    font-size: var(--text-sm);
+  /* The file's name and size, beside the button or below it. */
+  .downloads :global(.method__file) {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    margin: 0;
+    font-size: var(--text-xs);
+    line-height: 1.5;
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
   }
 
-  /* The CPU note, if any, and the Verification toggle. */
+  .downloads :global(.method__name) {
+    font-family: var(--font-mono);
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  .method__actions + [data-slot$="-command"] {
+    margin-top: 16px;
+  }
+
+  /* What there is to know about the download on the left, how to verify it on
+     the right, below a line across the whole card. */
   .method__foot {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 16px;
-    margin: 16px 0 0;
+    justify-content: space-between;
+    gap: 6px 12px;
+    margin: var(--card-padding) calc(-1 * var(--card-padding)) 0;
+    padding: 14px var(--card-padding);
+    border-top: 1px solid var(--border-light);
     font-size: var(--text-xs);
+    line-height: 1.5;
     color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The checks stay at the right when they wrap onto a line of their own. */
+  .method__foot > :global(.verify__trigger) {
+    margin-left: auto;
+  }
+
+  .downloads :global(.method__fact) {
+    white-space: nowrap;
   }
 
   /* A smaller version of the platform switch, for a choice within a card,
@@ -675,6 +720,7 @@ const methods = {
     border-bottom: 1px solid var(--border-light);
     font-size: var(--text-xs);
     color: var(--text-muted);
+    text-wrap: balance;
   }
 
   .downloads :global(.command pre) {
@@ -874,12 +920,17 @@ const methods = {
     font-weight: var(--weight-text);
   }
 
-  /* In a card, whose border frames the list, lines go between rows only. */
+  /* In a card, whose padding frames the list, lines go between rows only. */
   .method > .files {
     border-top: 0;
   }
 
+  .method > .files :global(.file:first-child) {
+    padding-top: 0;
+  }
+
   .method > .files :global(.file:last-child) {
+    padding-bottom: 0;
     border-bottom: 0;
   }
 
@@ -904,7 +955,9 @@ const methods = {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 0;
+    /* Taller to click or tap than its text, in the same place. */
+    margin: -6px 0;
+    padding: 6px 0;
     border: 0;
     background: none;
     color: var(--text-muted);
@@ -939,14 +992,9 @@ const methods = {
     }
   }
 
-  /* Under a download button. */
+  /* Under a card's footer. */
   .method__verify :global(.verify__details) {
-    margin: -8px 0 16px;
-  }
-
-  /* Under a Linux card's footer. */
-  .method__foot + .method__verify :global(.verify__details) {
-    margin: 12px 0 0;
+    margin: 2px 0 var(--card-padding);
   }
 
   /* Under a file row, across its full width. The row already names the
@@ -1136,7 +1184,7 @@ const methods = {
     }
 
     .method {
-      padding: 20px;
+      --card-padding: 20px;
     }
 
     .method__actions {
@@ -1146,15 +1194,6 @@ const methods = {
       text-align: center;
     }
 
-    .method__actions :global(.method__info) {
-      align-self: center;
-      margin-left: 0;
-    }
-
-    .method__actions :global(.verify__trigger) {
-      align-self: center;
-    }
-
     /* The description gets a line of its own, so it keeps its width. */
     .files :global(.file) {
       grid-template-columns: auto minmax(0, 1fr);
@@ -1162,6 +1201,10 @@ const methods = {
 
     .files :global(.file__link) {
       grid-column: 1 / -1;
+    }
+
+    .files :global(.file__size) {
+      text-align: left;
     }
   }
 

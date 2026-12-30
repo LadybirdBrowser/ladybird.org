@@ -156,32 +156,6 @@ function setUp(root: HTMLElement) {
 
   let verifyCount = 0;
 
-  /**
-   * A quiet "Verification" toggle. Its details expand underneath, wherever the
-   * caller puts them: below a button, a card's footer, a file row, or a table
-   * row.
-   */
-  function disclosure(
-    details: HTMLElement,
-    label: string
-  ): { trigger: HTMLButtonElement; details: HTMLElement } {
-    const trigger = field<HTMLButtonElement>(
-      instantiate("verify-trigger"),
-      "trigger"
-    );
-    trigger.setAttribute("aria-label", label);
-    details.id = `verify-${++verifyCount}`;
-    details.hidden = true;
-    trigger.setAttribute("aria-controls", details.id);
-    trigger.setAttribute("aria-expanded", "false");
-    trigger.addEventListener("click", () => {
-      const open = details.hidden;
-      details.hidden = !open;
-      trigger.setAttribute("aria-expanded", String(open));
-    });
-    return { trigger, details };
-  }
-
   /** Text with commands and output in backticks, which become code. */
   function withCode(target: HTMLElement, text: string) {
     text.split("`").forEach((part, index) => {
@@ -237,27 +211,53 @@ function setUp(root: HTMLElement) {
     return item;
   }
 
-  /** A panel of checks, for a file or for a repository. */
-  function checksPanel(checks: Check[], subject: string, file?: string) {
+  /**
+   * A panel of checks, for a file or for a repository, and the quiet toggle
+   * that opens it, such as "Verify download". The caller puts the panel below
+   * a card's footer or in a file row.
+   */
+  function checksPanel(
+    checks: Check[],
+    label: string,
+    subject: string,
+    file?: string
+  ) {
     const fragment = instantiate("verify-file");
     if (file) field(fragment, "file").textContent = file;
     else field(fragment, "file").remove();
     field(fragment, "checks").replaceChildren(
       ...checks.map((check) => checkItem(check, subject))
     );
-    return disclosure(
-      field(fragment, "details"),
-      `Verification for ${subject}`
+    const details = field(fragment, "details");
+    const trigger = field<HTMLButtonElement>(
+      instantiate("verify-trigger"),
+      "trigger"
     );
+    field(trigger, "label").textContent = label;
+    trigger.setAttribute("aria-label", `${label}: ${subject}`);
+    details.id = `verify-${++verifyCount}`;
+    details.hidden = true;
+    trigger.setAttribute("aria-controls", details.id);
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.addEventListener("click", () => {
+      const open = details.hidden;
+      details.hidden = !open;
+      trigger.setAttribute("aria-expanded", String(open));
+    });
+    return { trigger, details };
   }
 
-  function verify(file: Download) {
-    return checksPanel(verification(file), file.name, file.name);
+  function verify(file: Download, label: string) {
+    return checksPanel(verification(file), label, file.name, file.name);
   }
 
   /** The signing key a package manager verifies a repository with. */
   function verifyKey(name: string, what: string, check: Check) {
-    const { trigger, details } = checksPanel([check], what);
+    const { trigger, details } = checksPanel(
+      [check],
+      "Verify signing key",
+      what
+    );
     slot(`${name}-verify`).replaceChildren(details);
     return trigger;
   }
@@ -271,7 +271,7 @@ function setUp(root: HTMLElement) {
     const anchor = link(field<HTMLAnchorElement>(fragment, "link"), file.url);
     anchor.textContent = file.name;
     field(fragment, "size").textContent = sizeLabel(file.size);
-    const { trigger, details } = verify(file);
+    const { trigger, details } = verify(file, "Verify");
     field(fragment, "verify").append(trigger);
     fragment.firstElementChild!.append(details);
     return fragment;
@@ -279,16 +279,16 @@ function setUp(root: HTMLElement) {
 
   // ---- Architecture ----
 
-  // The visitor's CPU, which every architecture picker shows chosen. A choice
-  // in one picker goes for all of them, which are all about one computer.
+  // The visitor's CPU, for which every card offers its file. A choice in one
+  // card goes for all of them, which are all about one computer.
   const agent = desktopUserAgent();
   let architecture = detectArchitecture(agent);
   let architectureChosen = false;
-  const pickers = new Map<string, (architecture?: string) => void>();
+  const offers = new Map<string, () => void>();
 
   function chooseArchitecture(chosen: string | undefined) {
     architecture = chosen;
-    pickers.forEach((select) => select(chosen));
+    offers.forEach((show) => show());
   }
 
   // Chromium tells its CPU only when asked. Its answer counts unless the
@@ -309,110 +309,169 @@ function setUp(root: HTMLElement) {
     })
     .catch(() => {});
 
+  const architecturesOf = (files: Download[]) =>
+    architectureSet(files.map((file) => file.architecture ?? ""));
   const matches = (file: Download, chosen: string) =>
     normalizeArchitecture(file.architecture ?? "") === chosen;
-
-  /**
-   * Fills a picker with the CPUs of the files, and shows what goes with the
-   * chosen one: the visitor's, or else the first. A picker with one CPU to
-   * choose from stays hidden.
-   */
-  function architecturePicker(
-    name: string,
-    files: Download[],
-    show: (architecture: string) => void
-  ) {
-    const picker = slot(name);
-    const choices = architectureSet(
-      files.map((file) => file.architecture ?? "").filter(Boolean)
-    );
-    picker.hidden = choices.length < 2;
-    picker.querySelectorAll("label").forEach((each) => each.remove());
-    const inputs = choices.map((choice) => {
-      const label = document.createElement("label");
-      const input = document.createElement("input");
-      input.type = "radio";
-      input.name = name;
-      input.value = choice;
-      input.addEventListener("change", () => {
-        architectureChosen = true;
-        chooseArchitecture(choice);
-      });
-      label.append(input, architectureLabel(choice, "Linux"));
-      picker.append(label);
-      return input;
-    });
-    function select(wanted?: string) {
-      const input = inputs.find((each) => each.value === wanted) ?? inputs[0];
-      if (input) input.checked = true;
-      show(input?.value ?? "");
-    }
-    pickers.set(name, select);
-    select(architecture);
-  }
 
   // ---- Sections ----
 
   function primaryButton(url: string, label: string): HTMLAnchorElement {
-    const button = link(document.createElement("a"), url);
-    button.className = "btn btn--primary";
+    const button = link(element("a", "btn btn--primary"), url);
     button.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>`;
     button.append(label);
     return button;
   }
 
   /**
-   * One download button for the AppImage of one CPU, which a picker chooses
-   * if there are several. The button shows the file's size, and its one
-   * Verification toggle shows the checks of the file that it downloads.
+   * The footer of a card: facts on the left, if there are any, and the toggle
+   * that opens the checks on the right.
    */
-  function renderAppImages(images: Download[]) {
-    const actions = slot("appimage-actions");
-    const panels = slot("appimage-verify");
+  function footer(name: string, facts: string[], trigger: HTMLButtonElement) {
+    const line = element("span");
+    facts.filter(Boolean).forEach((fact, index) => {
+      line.append(
+        ...(index ? [" · "] : []),
+        element("span", "method__fact", fact)
+      );
+    });
+    slot(`${name}-foot`).replaceChildren(line, trigger);
+  }
 
-    let open = false;
-    function show(file: Download) {
-      const { trigger, details } = verify(file);
+  /** Fills a selector with one option for each choice, and returns those. */
+  function options(
+    selector: HTMLElement,
+    choices: { value: string; text: string; chosen: () => void }[]
+  ): HTMLInputElement[] {
+    selector.querySelectorAll("label").forEach((each) => each.remove());
+    return choices.map(({ value, text, chosen }) => {
+      const input = element("input");
+      input.type = "radio";
+      input.name = selector.dataset["slot"]!;
+      input.value = value;
+      input.addEventListener("change", chosen);
+      const label = element("label");
+      label.append(input, text);
+      selector.append(label);
+      return input;
+    });
+  }
+
+  /**
+   * Fills a card's selector with the CPUs that it has files for, and returns
+   * a function that shows one of them chosen: the visitor's, or else the
+   * usual one. The selector stays hidden if there is nothing to choose.
+   */
+  function architectureSelector(
+    name: string,
+    platform: string,
+    choices: string[],
+    usual = choices[0] ?? ""
+  ): () => string {
+    const selector = slot(`${name}-architectures`);
+    selector.hidden = choices.length < 2;
+    const inputs = options(
+      selector,
+      choices.map((value) => ({
+        value,
+        text: architectureLabel(value, platform),
+        chosen() {
+          architectureChosen = true;
+          chooseArchitecture(value);
+        },
+      }))
+    );
+    return () => {
+      const chosen = choices.find((choice) => choice === architecture) ?? usual;
+      inputs.forEach((input) => (input.checked = input.value === chosen));
+      return chosen;
+    };
+  }
+
+  // The cards whose checks are open.
+  const opened = new Set<string>();
+
+  /**
+   * One download button, for the file of the visitor's CPU, with its name and
+   * size beside it and its checks in the footer. If there are files for
+   * several CPUs, a selector above the button shows that CPU chosen.
+   */
+  function offer(
+    name: string,
+    platform: string,
+    files: Download[],
+    label: string,
+    shown?: (file: Download) => void
+  ) {
+    const choices = architecturesOf(files);
+    const choose = architectureSelector(
+      name,
+      platform,
+      choices,
+      // Safari and Firefox don't tell the CPU of a Mac. Most have Apple's.
+      platform === "macOS" && choices.includes("arm64") ? "arm64" : choices[0]
+    );
+
+    function show() {
+      const chosen = choose();
+      const file = files.find((each) => matches(each, chosen))!;
+      const { trigger, details } = verify(file, "Verify download");
       // The checks stay open when another CPU is chosen, now for its file.
-      trigger.addEventListener("click", () => (open = !details.hidden));
-      if (open) {
+      trigger.addEventListener("click", () => {
+        if (details.hidden) opened.delete(name);
+        else opened.add(name);
+      });
+      if (opened.has(name)) {
         details.hidden = false;
         trigger.setAttribute("aria-expanded", "true");
       }
-      const meta = document.createElement("span");
-      meta.className = "method__meta";
-      meta.textContent = sizeLabel(file.size);
-      // The size and the toggle share a line, beside the button or, on a
-      // narrow screen, below it.
-      const info = document.createElement("span");
-      info.className = "method__info";
-      info.append(meta, trigger);
-      actions.replaceChildren(
-        primaryButton(file.url, "Download AppImage"),
-        info
+      // Beside the button, the file that it downloads. Its CPU is in the
+      // card's intro or chosen above the button already.
+      const about = element("p", "method__file");
+      about.append(
+        element("span", "method__name", file.name),
+        element("span", "", sizeLabel(file.size))
       );
-      panels.replaceChildren(details);
-      slot("appimage-command").replaceChildren(
-        command(
-          appImageCommand(file),
-          "After downloading, make it executable",
-          "chmod command for the AppImage"
-        )
+      slot(`${name}-actions`).replaceChildren(
+        primaryButton(file.url, label),
+        about
+      );
+      footer(name, [], trigger);
+      slot(`${name}-verify`).replaceChildren(details);
+      shown?.(file);
+    }
+    offers.set(name, show);
+    show();
+  }
+
+  /** A list of the packages for the visitor's CPU, or the one chosen above it. */
+  function renderPackages(files: Download[]) {
+    const choose = architectureSelector(
+      "other",
+      "Linux",
+      architecturesOf(files.filter((file) => file.architecture))
+    );
+    // Each row is made once, so its checks stay open when it comes back.
+    const rows = files.map((file) => ({
+      file,
+      row: fileRow(file).firstElementChild!,
+    }));
+    function show() {
+      const chosen = choose();
+      slot("linux-files").replaceChildren(
+        ...rows
+          .filter(({ file }) => !file.architecture || matches(file, chosen))
+          .map(({ row }) => row)
       );
     }
-
-    architecturePicker("appimage-architectures", images, (chosen) =>
-      show(images.find((file) => matches(file, chosen)) ?? images[0]!)
-    );
+    offers.set("other", show);
+    show();
   }
 
   function renderMac(release: Release): boolean {
     const files = downloadsFor(release, "macOS");
     if (!files.length) return false;
-    const chips = architectureList(
-      files.map((file) => file.architecture ?? ""),
-      "macOS"
-    );
+    const chips = architectureList(architecturesOf(files), "macOS");
     const mac = files.every((file) => file.architecture)
       ? `a Mac with ${chips === "Intel" ? "an Intel processor" : chips}`
       : "";
@@ -424,23 +483,7 @@ function setUp(root: HTMLElement) {
         : system || mac
           ? `Ladybird for macOS requires ${system || mac}.`
           : "Ladybird is available for macOS.";
-    const actions = slot("mac-actions");
-    const panels = slot("mac-verify");
-    actions.replaceChildren();
-    panels.replaceChildren();
-    for (const file of files) {
-      const { trigger, details } = verify(file);
-      actions.append(
-        primaryButton(
-          file.url,
-          files.length === 1
-            ? "Download for macOS"
-            : `Download for ${architectureLabel(file.architecture, "macOS")}`
-        ),
-        trigger
-      );
-      panels.append(details);
-    }
+    offer("mac", "macOS", files, "Download for macOS");
     return true;
   }
 
@@ -454,12 +497,6 @@ function setUp(root: HTMLElement) {
     const supported = linuxArchitectures(release);
     slot("linux-requirement").textContent =
       `Ladybird for Linux is available for ${architectureList(supported.all, "Linux")}.`;
-    const footer = (name: string, note: string, verify: HTMLButtonElement) => {
-      slot(`${name}-foot`).replaceChildren(
-        ...(note ? [document.createTextNode(note)] : []),
-        verify
-      );
-    };
     const only = (architectures: string[]) =>
       architectureNote(architectures, supported);
     const systemNames = (systems: { system: string }[]) =>
@@ -479,40 +516,35 @@ function setUp(root: HTMLElement) {
       );
       footer(
         "flatpak",
-        only(flatpak.architectures),
+        ["Updates through Flatpak", only(flatpak.architectures)],
         verifyKey("flatpak", "Flatpak", flatpakKeyCheck(flatpak))
       );
     }
 
     method("apt").hidden = !apt?.systems.length;
     if (apt?.systems.length) {
-      const versions = slot("apt-suites");
-      const output = slot("apt-command");
       const key = verifyKey("apt", "Ubuntu packages", aptKeyCheck(apt));
-      versions.querySelectorAll("label").forEach((each) => each.remove());
-      const choices = aptChoices(apt.systems);
-      choices.forEach(({ label: name, system }, index) => {
-        const label = document.createElement("label");
-        const input = document.createElement("input");
-        input.type = "radio";
-        input.name = "apt-suite";
-        input.value = system.suite;
-        input.checked = index === choices.length - 1;
-        const show = () => {
-          output.replaceChildren(
+      const choices = aptChoices(apt.systems).map(({ label, system }) => ({
+        value: system.suite,
+        text: label.replace(/^Ubuntu\s+/, ""),
+        chosen() {
+          slot("apt-command").replaceChildren(
             command(
               aptCommands(apt, system),
-              name,
-              `install commands for ${name}`
+              label,
+              `install commands for ${label}`
             )
           );
-          footer("apt", only(system.architectures), key);
-        };
-        input.addEventListener("change", show);
-        if (input.checked) show();
-        label.append(input, name.replace(/^Ubuntu\s+/, ""));
-        versions.append(label);
-      });
+          footer(
+            "apt",
+            ["Updates through APT", only(system.architectures)],
+            key
+          );
+        },
+      }));
+      // The newest version is the one chosen.
+      options(slot("apt-suites"), choices).at(-1)!.checked = true;
+      choices.at(-1)!.chosen();
     }
 
     method("rpm").hidden = !rpm;
@@ -526,7 +558,7 @@ function setUp(root: HTMLElement) {
       );
       footer(
         "rpm",
-        systemsNote(rpm.systems, supported),
+        ["Updates through DNF", systemsNote(rpm.systems, supported)],
         verifyKey("rpm", "Fedora packages", rpmKeyCheck(rpm))
       );
     }
@@ -552,27 +584,27 @@ function setUp(root: HTMLElement) {
       );
       footer(
         "pacman",
-        pacmanNote(pacman, supported),
+        ["Updates through pacman", pacmanNote(pacman, supported)],
         verifyKey("pacman", "Arch packages", pacmanKeyCheck(pacman))
       );
     }
 
     const images = appImages(release);
     method("appimage").hidden = !images.length;
-    if (images.length) renderAppImages(images);
+    if (images.length)
+      offer("appimage", "Linux", images, "Download AppImage", (file) =>
+        slot("appimage-command").replaceChildren(
+          command(
+            appImageCommand(file),
+            "After downloading, make it executable",
+            "chmod command for the AppImage"
+          )
+        )
+      );
 
-    const files = otherDownloads(release);
-    method("other").hidden = !files.length;
-    // Only the packages of the chosen CPU, so that the last row is the last
-    // child, which the card draws no line below.
-    const list = slot("linux-files");
-    architecturePicker("linux-files-architectures", files, (chosen) =>
-      list.replaceChildren(
-        ...files
-          .filter((file) => !file.architecture || matches(file, chosen))
-          .map(fileRow)
-      )
-    );
+    const packages = otherDownloads(release);
+    method("other").hidden = !packages.length;
+    if (packages.length) renderPackages(packages);
 
     return true;
   }
@@ -582,14 +614,14 @@ function setUp(root: HTMLElement) {
     list.replaceChildren(...downloadsFor(release, "source").map(fileRow));
     // The LGPL libraries go in one collapsed row: few people need their source.
     const libraries = release.thirdPartySources;
-    if (!libraries.length) return [];
+    if (!libraries.length) return;
     const group = instantiate("third-party");
     field(group, "count").textContent =
       libraries.length === 1 ? "1 archive" : `${libraries.length} archives`;
     field(group, "files").replaceChildren(
       ...libraries.map((library) => fileRow({ ...library, platform: "source" }))
     );
-    return [group];
+    list.append(group);
   }
 
   // ---- Platform switcher ----

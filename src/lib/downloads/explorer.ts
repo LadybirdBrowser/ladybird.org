@@ -698,7 +698,7 @@ function setUp(root: HTMLElement) {
     find("#tab-macos").hidden = !renderMac(latest);
     linuxTab.hidden = !renderLinux(latest);
     renderSource(latest);
-    // The first way to install, Flatpak, unless the release has none.
+    // The first way to install that the release has.
     const method = tabs.find((tab) => tab.dataset["method"] && !tab.hidden);
     if (method) select(method);
     const available = tabs.filter(

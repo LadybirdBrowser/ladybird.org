@@ -121,7 +121,7 @@
       wrap.style.minWidth = `min(${wrap.getBoundingClientRect().width}px, 100%)`;
       // Without the manifest, the button still leads to the downloads page.
       detail.textContent =
-        platform === "macOS" ? "Disk image" : "Flatpak · Ubuntu · Fedora";
+        platform === "macOS" ? "Disk image" : "Ubuntu · Fedora · Flatpak";
     }
     if (!release) return;
     const { version } = release;

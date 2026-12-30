@@ -642,6 +642,14 @@ function setUp(root: HTMLElement) {
 
   // ---- Platform switcher ----
 
+  // The visitor's platform comes first, also in the switch that shows while the
+  // manifest loads. This goes before the tabs are listed, as the arrow keys
+  // follow that list.
+  const platform = detectPlatform(agent);
+  root
+    .querySelectorAll(`.platform-tabs [data-platform="${platform}"]`)
+    .forEach((tab) => tab.parentElement!.prepend(tab));
+
   // Two rows of tabs: the platforms, and the ways to install on Linux. A tab
   // switches between the tabs of its own row.
   const tabs = Array.from(
@@ -712,7 +720,6 @@ function setUp(root: HTMLElement) {
 
   // ---- Start ----
 
-  const platform = detectPlatform(agent);
   function notice(text: string) {
     const platformNotice = find("[data-platform-notice]");
     platformNotice.hidden = false;

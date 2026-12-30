@@ -41,7 +41,7 @@ const methods = {
         <span class="platform-tabs">
           {
             platforms.map((platform) => (
-              <span class="tab" set:text={platform} />
+              <span class="tab" data-platform={platform} set:text={platform} />
             ))
           }
         </span>

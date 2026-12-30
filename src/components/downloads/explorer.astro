@@ -4,7 +4,7 @@ import { releasesURL, repositoryURL } from "@/lib/downloads/config";
 const buildInstructions =
   "https://github.com/LadybirdBrowser/ladybird/blob/master/Documentation/BuildInstructionsLadybird.md";
 const repository = repositoryURL;
-const platforms = ["macOS", "Linux"];
+const platforms = ["Windows", "macOS", "Linux"];
 // The ways to install on Linux, by the name that the address has for each.
 const methods = {
   apt: "Ubuntu",
@@ -54,7 +54,7 @@ const methods = {
       <p class="tabpanel__intro">
         <span class="skeleton" style="width: 30em"></span>
       </p>
-      <!-- The card for macOS. -->
+      <!-- The card for Windows and macOS. -->
       <div class="panel method">
         <div class="method__actions">
           <!-- A real button's box, so it has exactly its size. -->
@@ -142,9 +142,29 @@ const methods = {
       <div
         class="tabpanel"
         role="tabpanel"
+        id="panel-windows"
+        aria-labelledby="tab-windows"
+        tabindex="0"
+      >
+        <p class="tabpanel__intro" data-slot="windows-requirement"></p>
+
+        <section class="panel method">
+          <fieldset class="segmented" data-slot="windows-architectures" hidden>
+            <legend class="visually-hidden">Architecture</legend>
+          </fieldset>
+          <div class="method__actions" data-slot="windows-actions"></div>
+          <div class="method__foot" data-slot="windows-foot"></div>
+          <div class="method__verify" data-slot="windows-verify"></div>
+        </section>
+      </div>
+
+      <div
+        class="tabpanel"
+        role="tabpanel"
         id="panel-macos"
         aria-labelledby="tab-macos"
         tabindex="0"
+        hidden
       >
         <p class="tabpanel__intro" data-slot="mac-requirement"></p>
 
@@ -458,7 +478,7 @@ const methods = {
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px 24px;
+    gap: 12px 16px;
     margin-bottom: 24px;
   }
 
@@ -489,8 +509,8 @@ const methods = {
 
   .platform-tabs [role="tab"],
   .platform-tabs .tab {
-    min-width: 108px;
-    padding: 8px 22px;
+    /* Narrow enough to leave the release line room beside three tabs. */
+    padding: 8px 14px;
     border: 1px solid transparent;
     border-radius: 999px;
     background: none;
@@ -744,6 +764,10 @@ const methods = {
     content: "$ ";
     color: var(--text-muted);
     user-select: none;
+  }
+
+  .downloads :global([data-shell="PowerShell"] .command__line::before) {
+    content: "> ";
   }
 
   /* Lines break between arguments and between the pieces of a path or URL. */

@@ -1,4 +1,5 @@
 import { desktopUserAgent, loadReleases } from "./client";
+import { windowsMinimum } from "./config";
 import {
   appImageCommand,
   appImages,
@@ -248,7 +249,10 @@ function setUp(root: HTMLElement) {
   }
 
   function verify(file: Download, label: string) {
-    return checksPanel(verification(file), label, file.name, file.name);
+    const panel = checksPanel(verification(file), label, file.name, file.name);
+    if (file.platform === "Windows")
+      panel.details.dataset["shell"] = "PowerShell";
+    return panel;
   }
 
   /** The signing key a package manager verifies a repository with. */
@@ -487,6 +491,18 @@ function setUp(root: HTMLElement) {
     return true;
   }
 
+  function renderWindows(release: Release): boolean {
+    const files = downloadsFor(release, "Windows");
+    if (!files.length) return false;
+    const processors = files.every((file) => file.architecture)
+      ? ` on ${architectureList(architecturesOf(files), "Windows")}`
+      : "";
+    slot("windows-requirement").textContent =
+      `Ladybird for Windows requires ${windowsMinimum} or later${processors}.`;
+    offer("windows", "Windows", files, "Download for Windows");
+    return true;
+  }
+
   function renderLinux(release: Release): boolean {
     if (!hasLinux(release)) return false;
     const { flatpak, apt, rpm, pacman } = release.repositories;
@@ -697,14 +713,15 @@ function setUp(root: HTMLElement) {
   // ---- Start ----
 
   const platform = detectPlatform(agent);
-  const platformNotice = find("[data-platform-notice]");
-  if (platform === "Windows" || isMobile(agent)) {
+  function notice(text: string) {
+    const platformNotice = find("[data-platform-notice]");
     platformNotice.hidden = false;
-    platformNotice.textContent =
-      platform === "Windows"
-        ? "Ladybird isn’t available for Windows yet. Windows support is planned for a later stage."
-        : "Ladybird runs on macOS and Linux computers. Visit this page from one of those to download it.";
+    platformNotice.textContent = text;
   }
+  if (isMobile(agent))
+    notice(
+      "Ladybird runs on Windows, macOS, and Linux computers. Visit this page from one of those to download it."
+    );
 
   function render(manifest: Manifest) {
     const [latest] = manifest.releases;
@@ -718,6 +735,11 @@ function setUp(root: HTMLElement) {
     if (latest.releaseNotes) link(notes, latest.releaseNotes);
     find("#tab-macos").hidden = !renderMac(latest);
     linuxTab.hidden = !renderLinux(latest);
+    const hasWindows = renderWindows(latest);
+    find("#tab-windows").hidden = !hasWindows;
+    // A release goes out without Windows if its Windows build failed.
+    if (platform === "Windows" && !hasWindows)
+      notice(`Ladybird ${latest.version} isn’t available for Windows yet.`);
     renderSource(latest);
     // The first way to install that the release has.
     const method = tabs.find((tab) => tab.dataset["method"] && !tab.hidden);

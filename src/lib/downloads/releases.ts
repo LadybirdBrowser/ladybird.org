@@ -8,6 +8,7 @@ import {
   repository,
   repositoryURL,
   signingKeys,
+  windowsPublisher,
 } from "./config";
 
 export interface Download {
@@ -325,17 +326,20 @@ export function normalizeArchitecture(architecture: string): string {
 }
 
 // Linux users know their CPU by the names `uname -m` prints, so use the common
-// short forms of those. On a Mac, Apple's own terms are the familiar ones.
+// short forms of those. On a Mac, Apple's own terms are the familiar ones, and
+// on Windows, Microsoft's.
+const architectureLabels: Record<string, Record<string, string>> = {
+  arm64: { macOS: "Apple silicon", Windows: "Arm64", Linux: "ARM64" },
+  x86_64: { macOS: "Intel", Windows: "x64", Linux: "x86-64" },
+};
+
 export function architectureLabel(
   architecture: string | undefined,
   platform: string
 ): string {
   if (!architecture) return "Any architecture";
-  const normalized = normalizeArchitecture(architecture);
-  if (normalized === "arm64")
-    return platform === "macOS" ? "Apple silicon" : "ARM64";
-  if (normalized === "x86_64") return platform === "macOS" ? "Intel" : "x86-64";
-  return architecture;
+  const labels = architectureLabels[normalizeArchitecture(architecture)];
+  return labels ? (labels[platform] ?? labels["Linux"]!) : architecture;
 }
 
 function architectureOrder(architecture: string): number {
@@ -511,9 +515,12 @@ export function sizeLabel(bytes: number): string {
   return `${value.toFixed(digits)} ${units[unit]}`;
 }
 
-/** The disk image to offer on the homepage, if exactly one is published. */
-export function macDownload(release: Release): Download | undefined {
-  const files = downloadsFor(release, "macOS");
+/** The file to offer on the homepage, if exactly one is published. */
+export function onlyDownload(
+  release: Release,
+  platform: "macOS" | "Windows"
+): Download | undefined {
+  const files = downloadsFor(release, platform);
   return files.length === 1 ? files[0] : undefined;
 }
 
@@ -530,6 +537,13 @@ export function hasLinux(release: Release): boolean {
 
 // Quote manifest values even after validation: these commands may be copied into a shell.
 const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
+
+// PowerShell doubles a quote inside quotes, and takes curly ones for quotes too.
+const quotePowerShell = (value: string) =>
+  `'${value.replace(/['\u2018-\u201b]/g, "$&$&")}'`;
+
+const quoteFor = (file: Download) =>
+  file.platform === "Windows" ? quotePowerShell : quote;
 
 // The name that wget and curl -O give a file.
 const savedAs = (url: string) =>
@@ -581,18 +595,27 @@ function bundleCheck(
   bundle: string,
   links: Check["links"]
 ): Check {
-  const saved = quote(savedAs(bundle));
-  // macOS has no wget, Ubuntu's desktop install no curl.
-  const fetch =
-    file.platform === "macOS"
-      ? `curl -fsSLO ${quote(bundle)}`
-      : `wget -qO ${saved} ${quote(bundle)}`;
+  const q = quoteFor(file);
+  const saved = q(savedAs(bundle));
+  const cosign = `cosign verify-blob-attestation --key ${q(attestationKeyURL)} --bundle ${saved} --type slsaprovenance1 ${q(file.name)}`;
+  // In Windows PowerShell, curl without .exe is another command. macOS has
+  // no wget, Ubuntu's desktop install no curl.
+  const command =
+    file.platform === "Windows"
+      ? [
+          `curl.exe -fsSLO ${q(bundle)}`,
+          "$env:COSIGN_MAX_ATTACHMENT_SIZE = '1G'",
+          cosign,
+        ]
+      : [
+          file.platform === "macOS"
+            ? `curl -fsSLO ${q(bundle)}`
+            : `wget -qO ${saved} ${q(bundle)}`,
+          `COSIGN_MAX_ATTACHMENT_SIZE=1G ${cosign}`,
+        ];
   return {
     title: "Build attestation",
-    command: [
-      fetch,
-      `COSIGN_MAX_ATTACHMENT_SIZE=1G cosign verify-blob-attestation --key ${quote(attestationKeyURL)} --bundle ${saved} --type slsaprovenance1 ${quote(file.name)}`,
-    ].join("\n"),
+    command: command.join("\n"),
     outcome: "Should print `Verified OK`.",
     links,
   };
@@ -658,7 +681,30 @@ function rpmSignatureCheck(file: Download): Check {
   };
 }
 
-export function verification(file: Download): Check[] {
+/** Checks for PowerShell, which every Windows has, of the file itself. */
+function windowsChecks(file: Download): Check[] {
+  const name = quotePowerShell(file.name);
+  const checks: Check[] = [
+    {
+      title: "SHA-256",
+      note: "Run these commands in PowerShell.",
+      command: `Get-FileHash ${name} | Format-List Hash`,
+      outcome: "Expected hash:",
+      // As Get-FileHash prints it.
+      expected: file.sha256.toUpperCase(),
+    },
+  ];
+  if (/\.exe$/i.test(file.name))
+    checks.push({
+      title: "Windows signature and signer",
+      command: `Get-AuthenticodeSignature ${name} | Format-List Status, SignerCertificate`,
+      outcome: `Should print the status \`Valid\`, and a subject with \`CN=${windowsPublisher}\`.`,
+    });
+  return checks;
+}
+
+/** Checks for a shell on macOS or Linux, of the file itself. */
+function unixChecks(file: Download): Check[] {
   const name = quote(file.name);
   // shasum ships with every macOS release; sha256sum with every Linux one.
   const hasher = file.platform === "macOS" ? "shasum -a 256" : "sha256sum";
@@ -682,6 +728,12 @@ export function verification(file: Download): Check[] {
   }
   const signature = signatureCheck(file);
   if (signature) checks.push(signature);
+  return checks;
+}
+
+export function verification(file: Download): Check[] {
+  const checks =
+    file.platform === "Windows" ? windowsChecks(file) : unixChecks(file);
   if (isAttested(file)) {
     // The attestation in Sigstore's public log, if the manifest links that.
     const links = file.attestation!.startsWith("https://search.sigstore.dev/")
@@ -693,7 +745,7 @@ export function verification(file: Download): Check[] {
         : {
             // Attested by GitHub's build workflow.
             title: "Build attestation",
-            command: `gh attestation verify ${name} --repo ${quote(repository)}`,
+            command: `gh attestation verify ${quoteFor(file)(file.name)} --repo ${quote(repository)}`,
             outcome: "Should print `Verification succeeded!`.",
             links,
           }

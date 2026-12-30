@@ -56,6 +56,15 @@ export const pacmanConfiguration = [
   "Server = https://pacman.ladybird.org/$arch",
 ].join("\n");
 
+/**
+ * What the Windows installer runs on, as MinVersion in release-tools'
+ * windows/Ladybird.iss: build 17763. The release manifest doesn't say.
+ */
+export const windowsMinimum = "Windows 10 version 1809";
+
+/** The publisher that signs the Windows installer. */
+export const windowsPublisher = "Ladybird Browser Initiative";
+
 /** The Apple Developer Team ID that signs the macOS disk image. */
 export const appleTeamID = "KQT83NTQL8";
 

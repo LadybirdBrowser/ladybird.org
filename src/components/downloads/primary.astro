@@ -37,7 +37,7 @@
             >Download Ladybird</span
           >
           <span class="download-button__detail" data-cta-detail
-            >For macOS and Linux</span
+            >For Windows, macOS, and Linux</span
           >
         </span>
       </a>
@@ -57,9 +57,10 @@
     architectureLabel,
     architectureList,
     detectPlatform,
+    downloadsFor,
     isMobile,
     linuxArchitectures,
-    macDownload,
+    onlyDownload,
   } from "@/lib/downloads/releases";
 
   const link = document.querySelector<HTMLAnchorElement>("[data-cta-link]");
@@ -88,15 +89,12 @@
     const agent = desktopUserAgent();
     const platform = detectPlatform(agent);
 
-    if (platform === "Windows") {
-      meta.textContent = "Windows support is planned.";
-      return;
-    }
     if (isMobile(agent)) {
       meta.textContent = "Ladybird is a desktop browser.";
       return;
     }
-    if (platform !== "macOS" && platform !== "Linux") return;
+    if (platform !== "macOS" && platform !== "Linux" && platform !== "Windows")
+      return;
 
     // The label comes from the user agent alone, so it is right straight away.
     // The details wait for the manifest, with skeletons in their place.
@@ -107,7 +105,9 @@
     cta?.setAttribute("aria-busy", "true");
     const bar = document.createElement("span");
     bar.className = "skeleton";
-    bar.style.width = platform === "macOS" ? "20.3em" : "13.7em";
+    bar.style.width = { macOS: "20.3em", Linux: "13.7em", Windows: "15.7em" }[
+      platform
+    ];
     detail.replaceChildren(bar);
 
     let release;
@@ -120,27 +120,41 @@
       const wrap = link.parentElement!;
       wrap.style.minWidth = `min(${wrap.getBoundingClientRect().width}px, 100%)`;
       // Without the manifest, the button still leads to the downloads page.
-      detail.textContent =
-        platform === "macOS" ? "Disk image" : "Ubuntu · Fedora · Flatpak";
+      detail.textContent = {
+        macOS: "Disk image",
+        Linux: "Ubuntu · Fedora · Flatpak",
+        Windows: "Installer",
+      }[platform];
     }
     if (!release) return;
     const { version } = release;
 
-    if (platform === "macOS") {
-      const file = macDownload(release);
-      if (!file) return;
-      // The user agent can't tell the macOS version, so the button states it.
-      details(detail, [
-        architectureLabel(file.architecture, "macOS"),
-        file.minimum_macos_version &&
-          `macOS ${file.minimum_macos_version} or later`,
-        version,
-      ]);
-      link.href = file.url;
-    } else {
+    if (platform === "Linux") {
       const { all } = linuxArchitectures(release);
       details(detail, [architectureList(all, "Linux"), version]);
+      return;
     }
+    if (platform === "Windows" && !downloadsFor(release, "Windows").length) {
+      // A release goes out without Windows if its Windows build failed.
+      label.textContent = "Download Ladybird";
+      detail.textContent = "For macOS and Linux";
+      link.href = "/download/";
+      if (more) more.hidden = true;
+      meta.textContent = `Ladybird ${version} isn’t available for Windows yet.`;
+      return;
+    }
+    const file = onlyDownload(release, platform);
+    if (!file) return;
+    details(detail, [
+      architectureLabel(file.architecture, platform),
+      // The user agent can't tell the macOS version, so the button states it.
+      platform === "Windows"
+        ? "Windows 10 or later"
+        : file.minimum_macos_version &&
+          `macOS ${file.minimum_macos_version} or later`,
+      version,
+    ]);
+    link.href = file.url;
   }
 
   if (link && label && detail && meta)

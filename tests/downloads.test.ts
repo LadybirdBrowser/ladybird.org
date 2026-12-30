@@ -16,6 +16,7 @@ import {
   detectArchitecture,
   hasLinux,
   linuxArchitectures,
+  onlyDownload,
   otherDownloads,
   pacmanNote,
   systemsNote,
@@ -203,6 +204,46 @@ describe("Other downloads", () => {
   test("Packages of the release alone do not make it available for Linux", () => {
     expect(hasLinux(release([deb]))).toBe(false);
     expect(linuxArchitectures(release([deb])).all).toEqual([]);
+  });
+});
+
+describe("Windows", () => {
+  const installer = download({
+    platform: "Windows",
+    architecture: "x64",
+    name: "ladybird-2026.53.0-Windows-x64.exe",
+  });
+
+  test("The homepage offers a file only if there is no choice to make", () => {
+    const arm = { ...installer, architecture: "arm64" };
+    expect(onlyDownload(release([mac, installer]), "Windows")).toBe(installer);
+    expect(onlyDownload(release([mac]), "Windows")).toBeUndefined();
+    expect(onlyDownload(release([installer, arm]), "Windows")).toBeUndefined();
+  });
+
+  test("An installer alone does not make a release available for Linux", () => {
+    expect(hasLinux(release([installer]))).toBe(false);
+  });
+
+  test("No quote in a file's name ends its argument in PowerShell", () => {
+    // PowerShell ends a quoted string at any of these, unless it is doubled.
+    const quotes = "'\u2018\u2019\u201a\u201b";
+    const file = {
+      ...installer,
+      name: `a${quotes}; calc #.exe`,
+      attestation: `https://search.sigstore.dev/?hash=sha256:${digest}`,
+      attestation_bundle: "https://download.ladybird.org/b.json",
+    };
+    const checks = verification(file);
+    expect(checks.length).toBe(3);
+    for (const { command } of checks) {
+      const words = [
+        ...command!.matchAll(
+          /['\u2018-\u201b]((?:[^'\u2018-\u201b]|(['\u2018-\u201b])\2)*)['\u2018-\u201b]/g
+        ),
+      ].map((match) => match[1]!.replace(/(['\u2018-\u201b])\1/g, "$1"));
+      expect(words.at(-1)).toBe(file.name);
+    }
   });
 });
 
